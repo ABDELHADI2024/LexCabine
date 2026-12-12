@@ -75,6 +75,28 @@ export default function DossierDetailPage() {
     } catch (err: any) { alert(err.message); }
   };
 
+  const [pleadingLang, setPleadingLang] = useState("ar");
+  const [pleadingText, setPleadingText] = useState("");
+
+  const generatePleading = async () => {
+    try {
+      const res = await apiFetch(`/rag/dossiers/${id}/pleading`, { method: "POST", body: JSON.stringify({ language: pleadingLang }) });
+      setPleadingText(res.pleading || "");
+      setRagCitations(res.citations || []);
+      await load();
+    } catch (err: any) { alert(err.message); }
+  };
+
+  const downloadPleading = () => {
+    const blob = new Blob([pleadingText], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `plaidoirie-${dossier?.reference || id}-${pleadingLang}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const validatePiece = async (pieceId: string) => {
     try {
       const res = await apiFetch(`/dossiers/${id}/pieces/${pieceId}/validate`, { method: "PATCH" });
@@ -235,6 +257,11 @@ export default function DossierDetailPage() {
           <div className="flex gap-2">
             <button onClick={ingestDocs} className="text-xs bg-[#1e3a5f] text-white px-3 py-2 rounded-lg">Indexer les documents</button>
             <button onClick={summarizeRag} className="text-xs border border-[#1e3a5f] text-[#1e3a5f] px-3 py-2 rounded-lg">Résumer le dossier</button>
+            <select value={pleadingLang} onChange={(e) => setPleadingLang(e.target.value)} className="text-xs border border-slate-300 rounded-lg px-2 py-2">
+              <option value="ar">العربية (plaidoirie tribunal)</option>
+              <option value="fr">Français</option>
+            </select>
+            <button onClick={generatePleading} className="text-xs bg-[#c9a227] text-white px-3 py-2 rounded-lg font-medium">✍️ Générer la plaidoirie</button>
           </div>
         </div>
         {ragInfo && <div className="mt-3 bg-emerald-50 text-emerald-700 text-sm p-3 rounded-lg border border-emerald-200">{ragInfo}</div>}
@@ -242,6 +269,15 @@ export default function DossierDetailPage() {
           <input value={ragQuestion} onChange={(e) => setRagQuestion(e.target.value)} placeholder="Ex : Quelle est la date du licenciement ? L’indemnité a-t-elle été payée ?" className="flex-1 border rounded-lg px-3 py-2 text-sm" required />
           <button type="submit" className="bg-[#c9a227] text-white px-4 py-2 rounded-lg text-sm font-medium">Poser la question</button>
         </form>
+        {pleadingText && (
+          <div className="mt-4">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-sm font-medium text-slate-700">Projet de plaidoirie ({pleadingLang === "ar" ? "العربية" : "Français"}) — modifiable avant impression :</span>
+              <button onClick={downloadPleading} className="text-xs border border-[#1e3a5f] text-[#1e3a5f] px-3 py-1.5 rounded-lg">Télécharger (.txt)</button>
+            </div>
+            <textarea dir={pleadingLang === "ar" ? "rtl" : "ltr"} value={pleadingText} onChange={(e) => setPleadingText(e.target.value)} rows={18} className="w-full border border-[#c9a227] rounded-lg p-4 text-sm bg-amber-50/40" />
+          </div>
+        )}
         {ragAnswer && (
           <div className="mt-4">
             <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 text-sm whitespace-pre-wrap">{ragAnswer}</div>

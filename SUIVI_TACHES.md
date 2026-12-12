@@ -25,7 +25,7 @@
 | 13 | KYC client (Loi 66.23) | ✅ | `POST /clients/{id}/kyc/upload` + validation via PATCH, document visible dans la liste Clients |
 | 14 | Recherche globale Ctrl+K | ❌ | Décoratif dans le header |
 | 15 | Édition client/dossier + recherche clients | ✅ | `PATCH /clients/{id}`, `PATCH /dossiers/{id}`, recherche instantanée |
-| 16 | Atelier de plaidoirie RTL | 🟡 | Génération complète à venir ; le RAG fournit les passages cités |
+| 16 | Atelier de plaidoirie RTL | ✅ | Bouton « Générer la plaidoirie » (AR par défaut / FR) dans la fiche dossier : projet structuré faits→discussion→demandes depuis pièces+lois citées, éditable, téléchargeable, jauge à 50%. Testé FR+AR |
 | 19 | RAG (recherche documentaire IA) | ✅ | Ingestion PDF/DOCX/TXT des pièces → chunks en base → recherche TF-IDF → réponses/résumé avec citations ; mode LLM optionnel via `OPENAI_API_KEY` |
 | 17 | Portail client | ❌ | Rôle `CLIENT_PORTAIL` prévu seulement |
 | 18 | Intégration Mahakim | ❌ | `rg_number` manuel |

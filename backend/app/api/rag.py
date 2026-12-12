@@ -334,6 +334,88 @@ def import_officials(db: Session = Depends(get_db), current_user: User = Depends
     return {"results": results}
 
 
+class PleadingRequest(BaseModel):
+    language: str = "fr"  # "fr" ou "ar" (arabe = langue de plaidoirie au tribunal marocain)
+
+
+@router.post("/dossiers/{dossier_id}/pleading")
+def generate_pleading(dossier_id: str, req: PleadingRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    dossier = db.query(Dossier).filter(Dossier.id == dossier_id).first()
+    if not dossier:
+        raise HTTPException(status_code=404, detail="Dossier introuvable")
+    lang = req.language if req.language in ("fr", "ar") else "fr"
+    query = f"{dossier.title} {dossier.facts_summary} {dossier.branch} {dossier.adverse_name}"
+    top, all_chunks = search_chunks(db, dossier_id, query, 8)
+    law_top = search_law_chunks(db, query, 5)
+    if not all_chunks and not law_top:
+        return {"pleading": "Aucun document indexé. Téléversez des pièces puis cliquez sur « Indexer les documents » avant de générer la plaidoirie.",
+                "citations": [], "mode": "extractif", "language": lang}
+
+    citations = [
+        {"piece_title": ch.piece_title, "page": ch.page_number, "extrait": ch.content[:300], "source": "dossier"}
+        for _, ch in top
+    ] + [
+        {"piece_title": ch.law_title, "page": ch.page_number, "extrait": ch.content[:300], "source": "loi"}
+        for _, ch in law_top
+    ]
+
+    # Brouillon généré -> jauge plaidoirie à 50% (l'avocat finalise ensuite)
+    dossier.pleading_completion_pct = max(dossier.pleading_completion_pct or 0, 50)
+    db.commit()
+
+    api_key = os.environ.get("OPENAI_API_KEY")
+    if api_key:
+        try:
+            import httpx
+            ctx_pieces = "\n\n".join(f"[PIECE {ch.piece_title} p.{ch.page_number}]\n{ch.content}" for _, ch in top)
+            ctx_laws = "\n\n".join(f"[LOI {ch.law_title} p.{ch.page_number}]\n{ch.content}" for _, ch in law_top)
+            lang_name = "arabe" if lang == "ar" else "français"
+            r = httpx.post(
+                "https://api.openai.com/v1/chat/completions",
+                headers={"Authorization": f"Bearer {api_key}"},
+                json={
+                    "model": os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
+                    "messages": [
+                        {"role": "system", "content": f"Tu es un avocat marocain expérimenté. Rédige un projet de plaidoirie structuré en {lang_name} (si arabe : arabe juridique moderne, texte RTL propre) : 1) Faits 2) Discussion juridique avec les articles cités 3) Demandes. Utilise uniquement les extraits fournis et cite les sources entre crochets. C'est un brouillon que l'avocat reliera."},
+                        {"role": "user", "content": f"Dossier {dossier.reference} — {dossier.title}\nFaits: {dossier.facts_summary}\nMontant réclamé: {dossier.claim_amount_mad} MAD\n\nPIÈCES:\n{ctx_pieces}\n\nTEXTES DE LOI:\n{ctx_laws}"},
+                    ],
+                },
+                timeout=120,
+            )
+            text = r.json()["choices"][0]["message"]["content"]
+            return {"pleading": text, "citations": citations, "mode": "llm", "language": lang}
+        except Exception:
+            pass
+
+    facts_bits = "\n".join(f"- {ch.content.strip()[:350]}" for _, ch in top[:5]) or "- (aucun passage)"
+    law_bits = "\n".join(f"- [{ch.law_title}, p.{ch.page_number}] {ch.content.strip()[:300]}" for _, ch in law_top[:5]) or "- (aucun texte)"
+    if lang == "ar":
+        text = (
+            "المملكة المغربية\nمحكمة: " + (dossier.jurisdiction or "…") + "\n"
+            "مذكرة دفاع — مشروع أولي (يجب مراجعته من طرف الأستاذ المحامي)\n\n"
+            f"الملف: {dossier.reference} — {dossier.title}\n"
+            f"الطرف المدعى عليه: {dossier.adverse_name}\n\n"
+            "أولاً: الوقائع\n" + dossier.facts_summary + "\n\nمن الوثائق:\n" + facts_bits + "\n\n"
+            "ثانياً: المناقشة القانونية\nاستناداً إلى النصوص التالية:\n" + law_bits + "\n\n"
+            "ثالثاً: الطلبات\n"
+            f"بناءً على ما سبق، يلتمس الدفاع الحكم بـ {dossier.claim_amount_mad} درهم، مع ما يترتب قانوناً عن ذلك.\n\n"
+            "— مشروع مولّد آلياً من وثائق الملف والنصوص القانونية المفهرسة، للمراجعة والتصحيح من طرف الأستاذ المحامي قبل الإيداع. —"
+        )
+    else:
+        text = (
+            "ROYAUME DU MAROC\nTribunal : " + (dossier.jurisdiction or "…") + "\n"
+            "PLAIDOIRE — PROJET (à relire et finaliser par l'avocat)\n\n"
+            f"Dossier : {dossier.reference} — {dossier.title}\n"
+            f"Partie adverse : {dossier.adverse_name}\n\n"
+            "I. EXPOSÉ DES FAITS\n" + dossier.facts_summary + "\n\nD'après les pièces :\n" + facts_bits + "\n\n"
+            "II. DISCUSSION JURIDIQUE\nAu vu des textes suivants :\n" + law_bits + "\n\n"
+            "III. DEMANDES\n"
+            f"Par ces motifs, il est demandé de condamner la partie adverse à payer {dossier.claim_amount_mad} MAD, avec toutes conséquences de droit.\n\n"
+            "— Projet généré automatiquement à partir des pièces du dossier et des textes indexés, à relire et corriger par l'avocat avant dépôt. —"
+        )
+    return {"pleading": text, "citations": citations, "mode": "extractif", "language": lang}
+
+
 @router.post("/laws/ask")
 def ask_laws(req: AskRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     top = search_law_chunks(db, req.question, req.top_k)
