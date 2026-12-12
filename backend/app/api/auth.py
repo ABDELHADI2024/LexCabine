@@ -3,6 +3,7 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.models.user import User
+from app.models.cabinet import Cabinet
 from app.schemas.user import UserCreate, UserOut, UserLogin, Token
 from app.core.security import get_password_hash, verify_password, create_access_token, decode_token
 
@@ -25,12 +26,21 @@ def register(user_in: UserCreate, db: Session = Depends(get_db)):
     existing = db.query(User).filter(User.email == user_in.email).first()
     if existing:
         raise HTTPException(status_code=400, detail="Email déjà utilisé")
+    if user_in.cabinet_id:
+        cabinet = db.query(Cabinet).filter(Cabinet.id == user_in.cabinet_id).first()
+        if not cabinet:
+            raise HTTPException(status_code=400, detail="Cabinet introuvable")
+    else:
+        cabinet = Cabinet(name=user_in.cabinet_name or f"Cabinet de {user_in.full_name}")
+        db.add(cabinet)
+        db.flush()
     user = User(
         full_name=user_in.full_name,
         email=user_in.email,
         password_hash=get_password_hash(user_in.password),
         role=user_in.role,
         hourly_rate_mad=user_in.hourly_rate_mad,
+        cabinet_id=cabinet.id,
     )
     db.add(user)
     db.commit()

@@ -1,5 +1,7 @@
 export type User = {
   id: string;
+  cabinet_id?: string;
+  cabinet_name?: string;
   full_name: string;
   email: string;
   role: string;

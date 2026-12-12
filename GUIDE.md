@@ -146,7 +146,7 @@ Le produit est conçu pour être **hébergé en SaaS** (pas installé chez chaqu
 - **Une seule plateforme** pour tous les cabinets ; chaque avocat se connecte avec son compte depuis un navigateur (PC ou **tablette**), tout le monde utilise la même application.
 - **Isolation par cabinet (multi-tenancy)** : clients, dossiers, pièces, paiements, agenda, lois indexées et embeddings restent **privés par cabinet** — le modèle d'IA est commun (installé une fois sur le serveur), mais les données de chaque cabinet ne sont jamais mélangées ni visibles par un autre.
 - L'IA (embeddings, OCR, génération) tourne **côté serveur** : la tablette de l'avocat n'a besoin que d'un navigateur.
-- État actuel : le code est monoposte (une base = un cabinet). Le passage SaaS consistera à ajouter l'identifiant du cabinet (tenant) à chaque entité et à filtrer toutes les requêtes dessus — étape prévue avant l'ouverture commerciale.
+- État actuel : **multi-tenancy implémentée et testée** — table `cabinets`, `cabinet_id` sur utilisateurs/clients/dossiers/paiements/frais/audiences/chunks/audit, inscription = nouveau cabinet (ou jonction via `cabinet_id` pour un collaborateur), unicité CIN **par cabinet**, toutes les API filtrées par cabinet (accès croisé → 404, vérifié par tests d'isolation entre 2 cabinets). La bibliothèque de lois reste un corpus **global partagé** (textes publics). ⚠️ Les anciennes bases SQLite locales doivent être recréées (ou migrées via Alembic) pour les nouvelles colonnes.
 
 ## 5. Architecture technique
 

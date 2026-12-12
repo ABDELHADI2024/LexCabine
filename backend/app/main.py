@@ -7,6 +7,7 @@ from app.db.base import Base
 from app.db.session import engine
 from app.api import auth, clients, dossiers, dashboard, payments, hearings, rag
 from app.models.document import DocumentChunk, LawChunk  # noqa: F401 - enregistre les tables RAG
+from app.models.cabinet import Cabinet  # noqa: F401
 
 settings = get_settings()
 
@@ -39,7 +40,9 @@ async def audit_middleware(request: Request, call_next):
             entity_id = parts[3] if len(parts) > 3 else "-"
             db = SessionLocal()
             try:
-                db.add(AuditLog(user_id=user_id, action=request.method, entity_type=entity_type,
+                from app.models.user import User as _U
+                _u = db.query(_U).filter(_U.id == user_id).first() if user_id else None
+                db.add(AuditLog(user_id=user_id, cabinet_id=_u.cabinet_id if _u else None, action=request.method, entity_type=entity_type,
                                 entity_id=entity_id, ip_address=request.client.host if request.client else None))
                 db.commit()
             finally:

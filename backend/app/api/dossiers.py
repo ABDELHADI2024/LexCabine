@@ -39,21 +39,22 @@ CHECKLISTS = {
 }
 
 
-def generate_reference(db: Session) -> str:
+def generate_reference(db: Session, cabinet_id=None) -> str:
     year = datetime.now().year
-    count = db.query(Dossier).filter(Dossier.reference.like(f"DOS-{year}-%")).count() + 1
+    count = db.query(Dossier).filter(Dossier.reference.like(f"DOS-{year}-%"), Dossier.cabinet_id == cabinet_id).count() + 1
     return f"DOS-{year}-{count:03d}"
 
 
 @router.post("/", response_model=DossierOut)
 def create_dossier(dossier_in: DossierCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    client = db.query(Client).filter(Client.id == dossier_in.client_id).first()
+    client = db.query(Client).filter(Client.id == dossier_in.client_id, Client.cabinet_id == current_user.cabinet_id).first()
     if not client:
         raise HTTPException(status_code=404, detail="Client introuvable")
     
-    reference = generate_reference(db)
+    reference = generate_reference(db, current_user.cabinet_id)
     dossier = Dossier(
         reference=reference,
+        cabinet_id=current_user.cabinet_id,
         **dossier_in.model_dump()
     )
     db.add(dossier)
@@ -79,7 +80,7 @@ def create_dossier(dossier_in: DossierCreate, db: Session = Depends(get_db), cur
 
 @router.get("/", response_model=list[DossierOut])
 def list_dossiers(skip: int = 0, limit: int = 50, status: str | None = None, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    q = db.query(Dossier)
+    q = db.query(Dossier).filter(Dossier.cabinet_id == current_user.cabinet_id)
     if status:
         q = q.filter(Dossier.status == status)
     return q.order_by(Dossier.created_at.desc()).offset(skip).limit(limit).all()
@@ -87,7 +88,7 @@ def list_dossiers(skip: int = 0, limit: int = 50, status: str | None = None, db:
 
 @router.patch("/{dossier_id}", response_model=DossierOut)
 def update_dossier(dossier_id: str, dossier_in: DossierUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    dossier = db.query(Dossier).filter(Dossier.id == dossier_id).first()
+    dossier = db.query(Dossier).filter(Dossier.id == dossier_id, Dossier.cabinet_id == current_user.cabinet_id).first()
     if not dossier:
         raise HTTPException(status_code=404, detail="Dossier introuvable")
     for k, v in dossier_in.model_dump(exclude_unset=True).items():
@@ -119,7 +120,7 @@ async def upload_piece(dossier_id: str, piece_id: str, file: UploadFile = File(.
 
 @router.delete("/{dossier_id}")
 def delete_dossier(dossier_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    dossier = db.query(Dossier).filter(Dossier.id == dossier_id).first()
+    dossier = db.query(Dossier).filter(Dossier.id == dossier_id, Dossier.cabinet_id == current_user.cabinet_id).first()
     if not dossier:
         raise HTTPException(status_code=404, detail="Dossier introuvable")
     from app.models.document import DocumentChunk
@@ -137,7 +138,7 @@ def delete_dossier(dossier_id: str, db: Session = Depends(get_db), current_user:
 
 @router.get("/{dossier_id}", response_model=DossierOut)
 def get_dossier(dossier_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    dossier = db.query(Dossier).filter(Dossier.id == dossier_id).first()
+    dossier = db.query(Dossier).filter(Dossier.id == dossier_id, Dossier.cabinet_id == current_user.cabinet_id).first()
     if not dossier:
         raise HTTPException(status_code=404, detail="Dossier introuvable")
     return dossier
@@ -145,6 +146,9 @@ def get_dossier(dossier_id: str, db: Session = Depends(get_db), current_user: Us
 
 @router.get("/{dossier_id}/pieces", response_model=list[DossierPieceOut])
 def get_pieces(dossier_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    _d = db.query(Dossier).filter(Dossier.id == dossier_id, Dossier.cabinet_id == current_user.cabinet_id).first()
+    if not _d:
+        raise HTTPException(status_code=404, detail="Dossier introuvable")
     pieces = db.query(DossierPiece).filter(DossierPiece.dossier_id == dossier_id).order_by(DossierPiece.piece_order).all()
     return pieces
 
@@ -163,7 +167,7 @@ def validate_piece(dossier_id: str, piece_id: str, db: Session = Depends(get_db)
     validated = sum(1 for p in all_pieces if p.status == "VALIDE")
     pct = int((validated / len(all_pieces)) * 100) if all_pieces else 0
     
-    dossier = db.query(Dossier).filter(Dossier.id == dossier_id).first()
+    dossier = db.query(Dossier).filter(Dossier.id == dossier_id, Dossier.cabinet_id == current_user.cabinet_id).first()
     dossier.pieces_completion_pct = pct
     dossier.updated_at = datetime.utcnow()
     

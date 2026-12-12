@@ -189,7 +189,7 @@ def embed_chunk_rows(rows) -> int:
 
 @router.post("/dossiers/{dossier_id}/ingest")
 def ingest_dossier(dossier_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    dossier = db.query(Dossier).filter(Dossier.id == dossier_id).first()
+    dossier = db.query(Dossier).filter(Dossier.id == dossier_id, Dossier.cabinet_id == current_user.cabinet_id).first()
     if not dossier:
         raise HTTPException(status_code=404, detail="Dossier introuvable")
     pieces = db.query(DossierPiece).filter(
@@ -210,7 +210,7 @@ def ingest_dossier(dossier_id: str, db: Session = Depends(get_db), current_user:
         for text, page in extract_text(path):
             for chunk in chunk_text(text):
                 db.add(DocumentChunk(
-                    dossier_id=dossier_id, piece_id=piece.id, piece_title=piece.title_fr,
+                    cabinet_id=current_user.cabinet_id, dossier_id=dossier_id, piece_id=piece.id, piece_title=piece.title_fr,
                     chunk_index=count, content=chunk, page_number=page,
                 ))
                 count += 1
@@ -261,7 +261,7 @@ def search_chunks(db: Session, dossier_id: str, question: str, top_k: int):
 
 @router.post("/dossiers/{dossier_id}/ask")
 def ask_dossier(dossier_id: str, req: AskRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    dossier = db.query(Dossier).filter(Dossier.id == dossier_id).first()
+    dossier = db.query(Dossier).filter(Dossier.id == dossier_id, Dossier.cabinet_id == current_user.cabinet_id).first()
     if not dossier:
         raise HTTPException(status_code=404, detail="Dossier introuvable")
     top, all_chunks = search_chunks(db, dossier_id, req.question, req.top_k)
@@ -321,7 +321,7 @@ def ask_dossier(dossier_id: str, req: AskRequest, db: Session = Depends(get_db),
 
 @router.get("/dossiers/{dossier_id}/summary")
 def dossier_summary(dossier_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    dossier = db.query(Dossier).filter(Dossier.id == dossier_id).first()
+    dossier = db.query(Dossier).filter(Dossier.id == dossier_id, Dossier.cabinet_id == current_user.cabinet_id).first()
     if not dossier:
         raise HTTPException(status_code=404, detail="Dossier introuvable")
     chunks = db.query(DocumentChunk).filter(DocumentChunk.dossier_id == dossier_id).order_by(DocumentChunk.chunk_index).all()
@@ -455,7 +455,7 @@ class PleadingRequest(BaseModel):
 
 @router.post("/dossiers/{dossier_id}/pleading")
 def generate_pleading(dossier_id: str, req: PleadingRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    dossier = db.query(Dossier).filter(Dossier.id == dossier_id).first()
+    dossier = db.query(Dossier).filter(Dossier.id == dossier_id, Dossier.cabinet_id == current_user.cabinet_id).first()
     if not dossier:
         raise HTTPException(status_code=404, detail="Dossier introuvable")
     lang = req.language if req.language in ("fr", "ar") else "fr"

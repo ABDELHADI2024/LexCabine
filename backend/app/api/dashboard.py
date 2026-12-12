@@ -14,13 +14,13 @@ router = APIRouter()
 
 @router.get("/kpis")
 def get_kpis(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    total_dossiers = db.query(Dossier).count()
-    active_dossiers = db.query(Dossier).filter(Dossier.status.in_(["OUVERT", "EN_COURS", "MISE_EN_ETAT"])).count()
-    incomplete = db.query(Dossier).filter(Dossier.pieces_completion_pct < 100).count()
-    total_clients = db.query(Client).count()
+    total_dossiers = db.query(Dossier).filter(Dossier.cabinet_id == current_user.cabinet_id, Dossier.cabinet_id == current_user.cabinet_id).count()
+    active_dossiers = db.query(Dossier).filter(Dossier.status.in_(["OUVERT", "EN_COURS", "MISE_EN_ETAT"]), Dossier.cabinet_id == current_user.cabinet_id).count()
+    incomplete = db.query(Dossier).filter(Dossier.pieces_completion_pct < 100, Dossier.cabinet_id == current_user.cabinet_id).count()
+    total_clients = db.query(Client).filter(Client.cabinet_id == current_user.cabinet_id, Client.cabinet_id == current_user.cabinet_id).count()
     
     total_cash = db.query(func.coalesce(func.sum(PaymentReceipt.amount_mad), 0)).filter(
-        PaymentReceipt.payment_method == "ESPECES"
+        PaymentReceipt.payment_method == "ESPECES", PaymentReceipt.cabinet_id == current_user.cabinet_id
     ).scalar() or 0
     
     return {
@@ -39,9 +39,11 @@ def global_search(q: str = "", db: Session = Depends(get_db), current_user: User
         return {"clients": [], "dossiers": []}
     like = f"%{q}%"
     clients = db.query(Client).filter(
+        Client.cabinet_id == current_user.cabinet_id,
         (Client.full_name.ilike(like)) | (Client.cin_or_ice.ilike(like)) | (Client.phone_whatsapp.ilike(like))
     ).limit(8).all()
     dossiers = db.query(Dossier).filter(
+        Dossier.cabinet_id == current_user.cabinet_id,
         (Dossier.reference.ilike(like)) | (Dossier.title.ilike(like)) | (Dossier.adverse_name.ilike(like))
     ).limit(8).all()
     return {
@@ -52,7 +54,7 @@ def global_search(q: str = "", db: Session = Depends(get_db), current_user: User
 
 @router.get("/audit-logs")
 def list_audit_logs(limit: int = 100, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    rows = db.query(AuditLog).order_by(AuditLog.created_at.desc()).limit(limit).all()
+    rows = db.query(AuditLog).filter(AuditLog.cabinet_id == current_user.cabinet_id).order_by(AuditLog.created_at.desc()).limit(limit).all()
     out = []
     for r in rows:
         user = db.query(User).filter(User.id == r.user_id).first() if r.user_id else None

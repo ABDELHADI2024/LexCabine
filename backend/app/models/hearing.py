@@ -9,6 +9,7 @@ class HearingDeadline(Base):
     __tablename__ = "hearings_deadlines"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    cabinet_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("cabinets.id"), nullable=True, index=True)
     dossier_id: Mapped[str] = mapped_column(String(36), ForeignKey("dossiers.id", ondelete="CASCADE"), nullable=False)
     event_type: Mapped[str] = mapped_column(String(30), nullable=False)  # AUDIENCE, DELAI_APPEL, PRESCRIPTION, RDV_CLIENT
     title: Mapped[str] = mapped_column(String(200), nullable=False)

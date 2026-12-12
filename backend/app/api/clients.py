@@ -17,7 +17,7 @@ router = APIRouter()
 def check_conflict(cin_or_ice: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Détection automatique de conflit d'intérêts (CIN / ICE)."""
     # Check existing clients
-    client = db.query(Client).filter(Client.cin_or_ice == cin_or_ice).first()
+    client = db.query(Client).filter(Client.cin_or_ice == cin_or_ice, Client.cabinet_id == current_user.cabinet_id).first()
     conflicting = []
     
     if client:
@@ -25,7 +25,7 @@ def check_conflict(cin_or_ice: str, db: Session = Depends(get_db), current_user:
         conflicting = [d.reference for d in dossiers]
     
     # Also check adverse parties
-    adverse_dossiers = db.query(Dossier).filter(Dossier.adverse_cin_ice == cin_or_ice).all()
+    adverse_dossiers = db.query(Dossier).filter(Dossier.adverse_cin_ice == cin_or_ice, Dossier.cabinet_id == current_user.cabinet_id).all()
     for d in adverse_dossiers:
         if d.reference not in conflicting:
             conflicting.append(d.reference)
@@ -41,11 +41,11 @@ def check_conflict(cin_or_ice: str, db: Session = Depends(get_db), current_user:
 
 @router.post("/", response_model=ClientOut)
 def create_client(client_in: ClientCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    existing = db.query(Client).filter(Client.cin_or_ice == client_in.cin_or_ice).first()
+    existing = db.query(Client).filter(Client.cin_or_ice == client_in.cin_or_ice, Client.cabinet_id == current_user.cabinet_id).first()
     if existing:
-        raise HTTPException(status_code=400, detail="Un client avec ce CIN/ICE existe déjà")
+        raise HTTPException(status_code=400, detail="Un client avec ce CIN/ICE existe déjà dans votre cabinet")
     
-    client = Client(**client_in.model_dump())
+    client = Client(**client_in.model_dump(), cabinet_id=current_user.cabinet_id)
     db.add(client)
     db.commit()
     db.refresh(client)
@@ -54,10 +54,10 @@ def create_client(client_in: ClientCreate, db: Session = Depends(get_db), curren
 
 @router.delete("/{client_id}")
 def delete_client(client_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    client = db.query(Client).filter(Client.id == client_id).first()
+    client = db.query(Client).filter(Client.id == client_id, Client.cabinet_id == current_user.cabinet_id).first()
     if not client:
         raise HTTPException(status_code=404, detail="Client introuvable")
-    if db.query(Dossier).filter(Dossier.client_id == client_id).count() > 0:
+    if db.query(Dossier).filter(Dossier.client_id == client_id, Dossier.cabinet_id == current_user.cabinet_id).count() > 0:
         raise HTTPException(status_code=400, detail="Impossible : ce client a des dossiers. Supprimez d'abord ses dossiers.")
     db.delete(client)
     db.commit()
@@ -66,7 +66,7 @@ def delete_client(client_id: str, db: Session = Depends(get_db), current_user: U
 
 @router.get("/", response_model=list[ClientOut])
 def list_clients(skip: int = 0, limit: int = 50, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    return db.query(Client).offset(skip).limit(limit).all()
+    return db.query(Client).filter(Client.cabinet_id == current_user.cabinet_id).offset(skip).limit(limit).all()
 
 
 KYC_ROOT = Path(__file__).resolve().parents[2] / "uploads" / "clients"
@@ -74,7 +74,7 @@ KYC_ROOT = Path(__file__).resolve().parents[2] / "uploads" / "clients"
 
 @router.post("/{client_id}/kyc/upload", response_model=ClientOut)
 async def upload_kyc(client_id: str, file: UploadFile = File(...), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    client = db.query(Client).filter(Client.id == client_id).first()
+    client = db.query(Client).filter(Client.id == client_id, Client.cabinet_id == current_user.cabinet_id).first()
     if not client:
         raise HTTPException(status_code=404, detail="Client introuvable")
     safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", file.filename or "kyc")
@@ -92,12 +92,12 @@ async def upload_kyc(client_id: str, file: UploadFile = File(...), db: Session =
 
 @router.patch("/{client_id}", response_model=ClientOut)
 def update_client(client_id: str, client_in: ClientUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    client = db.query(Client).filter(Client.id == client_id).first()
+    client = db.query(Client).filter(Client.id == client_id, Client.cabinet_id == current_user.cabinet_id).first()
     if not client:
         raise HTTPException(status_code=404, detail="Client introuvable")
     data = client_in.model_dump(exclude_unset=True)
     if "cin_or_ice" in data and data["cin_or_ice"] != client.cin_or_ice:
-        existing = db.query(Client).filter(Client.cin_or_ice == data["cin_or_ice"]).first()
+        existing = db.query(Client).filter(Client.cin_or_ice == data["cin_or_ice"], Client.cabinet_id == current_user.cabinet_id).first()
         if existing:
             raise HTTPException(status_code=400, detail="Un client avec ce CIN/ICE existe deja")
     for k, v in data.items():
@@ -109,7 +109,7 @@ def update_client(client_id: str, client_in: ClientUpdate, db: Session = Depends
 
 @router.get("/{client_id}", response_model=ClientOut)
 def get_client(client_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    client = db.query(Client).filter(Client.id == client_id).first()
+    client = db.query(Client).filter(Client.id == client_id, Client.cabinet_id == current_user.cabinet_id).first()
     if not client:
         raise HTTPException(status_code=404, detail="Client introuvable")
     return client

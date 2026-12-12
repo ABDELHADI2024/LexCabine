@@ -7,9 +7,11 @@ type AuditRow = { id: number; user_email: string; action: string; entity_type: s
 
 export default function ParametresPage() {
   const [logs, setLogs] = useState<AuditRow[]>([]);
+  const [me, setMe] = useState<any>(null);
 
   useEffect(() => {
     apiFetch("/dashboard/audit-logs").then(setLogs).catch(console.error);
+    apiFetch("/auth/me").then(setMe).catch(console.error);
   }, []);
 
   return (
@@ -22,7 +24,8 @@ export default function ParametresPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
         <div className="bg-white rounded-xl border border-slate-200 p-5">
           <div className="text-xs text-slate-500">Plateforme</div>
-          <div className="font-semibold mt-1">LexCabine — SaaS multi-cabinets (prévu)</div>
+          <div className="font-semibold mt-1">LexCabine — SaaS multi-cabinets</div>
+          {me?.cabinet_name && <div className="text-sm text-[#1e3a5f] font-medium mt-1">🏛️ {me.cabinet_name}</div>}
           <div className="text-xs text-slate-400 mt-1">Aujourd’hui : installation locale mono-cabinet. Cible : un serveur central, un compte par avocat/cabinet, données isolées par cabinet, accès PC/tablette partout.</div>
         </div>
         <div className="bg-white rounded-xl border border-slate-200 p-5">

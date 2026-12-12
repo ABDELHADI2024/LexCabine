@@ -12,6 +12,8 @@ class UserBase(BaseModel):
 
 class UserCreate(UserBase):
     password: str = Field(..., min_length=8)
+    cabinet_name: Optional[str] = None  # si absent: nouveau cabinet créé
+    cabinet_id: Optional[str] = None     # si fourni: rejoindre ce cabinet
 
 
 class UserLogin(BaseModel):
@@ -21,6 +23,8 @@ class UserLogin(BaseModel):
 
 class UserOut(UserBase):
     id: str
+    cabinet_id: Optional[str] = None
+    cabinet_name: Optional[str] = None
     is_active: bool
     created_at: datetime
 

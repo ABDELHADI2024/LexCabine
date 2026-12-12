@@ -26,10 +26,10 @@ def calculate_deadline(req: DeadlineCalcRequest, current_user: User = Depends(ge
 
 @router.post("/", response_model=HearingOut)
 def create_hearing(h_in: HearingCreate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    dossier = db.query(Dossier).filter(Dossier.id == h_in.dossier_id).first()
+    dossier = db.query(Dossier).filter(Dossier.id == h_in.dossier_id, Dossier.cabinet_id == current_user.cabinet_id).first()
     if not dossier:
         raise HTTPException(status_code=404, detail="Dossier introuvable")
-    hearing = HearingDeadline(**h_in.model_dump())
+    hearing = HearingDeadline(**h_in.model_dump(), cabinet_id=current_user.cabinet_id)
     db.add(hearing)
     db.commit()
     db.refresh(hearing)
@@ -39,7 +39,7 @@ def create_hearing(h_in: HearingCreate, db: Session = Depends(get_db), current_u
 @router.get("/", response_model=list[HearingOut])
 def list_hearings(dossier_id: str | None = None, upcoming_days: int | None = None,
                   db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    q = db.query(HearingDeadline)
+    q = db.query(HearingDeadline).filter(HearingDeadline.cabinet_id == current_user.cabinet_id)
     if dossier_id:
         q = q.filter(HearingDeadline.dossier_id == dossier_id)
     if upcoming_days is not None:
@@ -51,7 +51,7 @@ def list_hearings(dossier_id: str | None = None, upcoming_days: int | None = Non
 
 @router.delete("/{hearing_id}")
 def delete_hearing(hearing_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
-    hearing = db.query(HearingDeadline).filter(HearingDeadline.id == hearing_id).first()
+    hearing = db.query(HearingDeadline).filter(HearingDeadline.id == hearing_id, HearingDeadline.cabinet_id == current_user.cabinet_id).first()
     if not hearing:
         raise HTTPException(status_code=404, detail="Échéance introuvable")
     db.delete(hearing)

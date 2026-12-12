@@ -10,6 +10,7 @@ class PaymentReceipt(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
     receipt_number: Mapped[str] = mapped_column(String(30), unique=True, nullable=False, index=True)  # REC-2026-0001
+    cabinet_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("cabinets.id"), nullable=True, index=True)
     dossier_id: Mapped[str] = mapped_column(String(36), ForeignKey("dossiers.id"), nullable=False)
     client_id: Mapped[str] = mapped_column(String(36), ForeignKey("clients.id"), nullable=False)
     
@@ -34,6 +35,7 @@ class CourtExpense(Base):
     __tablename__ = "court_expenses"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    cabinet_id: Mapped[str | None] = mapped_column(String(36), ForeignKey("cabinets.id"), nullable=True, index=True)
     dossier_id: Mapped[str] = mapped_column(String(36), ForeignKey("dossiers.id", ondelete="CASCADE"), nullable=False)
     description: Mapped[str] = mapped_column(String(255), nullable=False)
     amount_mad: Mapped[float] = mapped_column(Numeric(10, 2), nullable=False)
