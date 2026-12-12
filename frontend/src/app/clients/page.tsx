@@ -180,7 +180,7 @@ export default function ClientsPage() {
                   </td>
                   <td className="px-5 py-3 font-mono text-xs">{c.cin_or_ice}</td>
                   <td className="px-5 py-3">{c.phone_whatsapp}</td>
-                  <td className="px-5 py-3"><button className="text-xs bg-slate-100 px-2 py-1 rounded-lg" onClick={() => { setEditingId(c.id); setForm({ client_type: c.client_type, full_name: c.full_name, cin_or_ice: c.cin_or_ice, phone_whatsapp: c.phone_whatsapp, email: c.email || "", address: c.address || "" }); setShowForm(true); }}>Modifier</button></td>
+                  <td className="px-5 py-3 whitespace-nowrap"><button className="text-xs bg-slate-100 px-2 py-1 rounded-lg" onClick={() => { setEditingId(c.id); setForm({ client_type: c.client_type, full_name: c.full_name, cin_or_ice: c.cin_or_ice, phone_whatsapp: c.phone_whatsapp, email: c.email || "", address: c.address || "" }); setShowForm(true); }}>Modifier</button>{" "}<button className="text-xs bg-red-50 text-red-600 px-2 py-1 rounded-lg" onClick={async () => { if (confirm("Supprimer ce client ? Impossible s'il a des dossiers.")) { try { await apiFetch(`/clients/${c.id}`, { method: "DELETE" }); load(); } catch (err: any) { alert(err.message); } } }}>Supprimer</button></td>
                   <td className="px-5 py-3">
                     {c.kyc_verified ? (
                       <span className="text-emerald-600 text-xs">✓ Vérifié</span>

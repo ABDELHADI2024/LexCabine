@@ -21,9 +21,11 @@
 | 9 | Paiements / Reçus numérotés (plafond 10 000 MAD) | ✅ | API `/payments` + page `/caisse` : reçus `REC-2026-0001`, plafond espèces contrôlé backend+frontend, chèques (n° requis, statut EN_COFFRE), résumé par moyen |
 | 10 | Frais de justice | ✅ | API `/payments/expenses` + formulaire page Caisse, case « facturé au client » |
 | 11 | Agenda : audiences & délais Loi 58.25 | ✅ | API `/hearings` + page `/agenda` : échéances CRUD, filtre prochaines 30 j, badge CRITIQUE, calculateur de délai (appel 30 j par défaut, prescription 365 j, personnalisé) — délais indicatifs à valider |
-| 12 | Audit log | ⚠️ | Modèle prêt, jamais alimenté |
+| 12 | Audit log | ✅ | Middleware automatique sur toutes les écritures (POST/PATCH/DELETE) + page Paramètres listant utilisateur/action/entité/IP — testé |
+| 27 | Architecture SaaS multi-cabinets | 🟡 | Cible définie (GUIDE §4bis) : serveur central, compte par cabinet, données isolées, IA côté serveur, accès PC/tablette. À implémenter : `cabinet_id` (tenant) partout + filtrage des requêtes avant ouverture commerciale |
+| 28 | Suppression client/dossier | ✅ | DELETE client (bloqué si dossiers) / dossier (cascade) + boutons avec confirmation |
 | 13 | KYC client (Loi 66.23) | ✅ | `POST /clients/{id}/kyc/upload` + validation via PATCH, document visible dans la liste Clients |
-| 14 | Recherche globale Ctrl+K | ❌ | Décoratif dans le header |
+| 14 | Recherche globale Ctrl+K | ✅ | Modale Ctrl+K dans le header : recherche clients (nom/CIN/tél) + dossiers (réf/titre/adverse) via `/dashboard/search`, navigation directe — testé |
 | 15 | Édition client/dossier + recherche clients | ✅ | `PATCH /clients/{id}`, `PATCH /dossiers/{id}`, recherche instantanée |
 | 16 | Atelier de plaidoirie RTL | ✅ | Bouton « Générer la plaidoirie » (AR par défaut / FR) dans la fiche dossier : projet structuré faits→discussion→demandes depuis pièces+lois citées, éditable, téléchargeable, jauge à 50%. Testé FR+AR |
 | 19 | RAG (recherche documentaire IA) | ✅ | Ingestion PDF/DOCX/TXT des pièces → chunks en base → recherche TF-IDF → réponses/résumé avec citations ; mode LLM optionnel via `OPENAI_API_KEY` |

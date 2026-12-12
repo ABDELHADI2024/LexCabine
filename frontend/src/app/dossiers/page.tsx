@@ -174,6 +174,7 @@ export default function DossiersPage() {
               <th className="text-left px-5 py-3 font-medium">Matière</th>
               <th className="text-left px-5 py-3 font-medium">Statut</th>
               <th className="text-left px-5 py-3 font-medium">Pièces %</th>
+              <th className="text-left px-5 py-3 font-medium">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -204,6 +205,7 @@ export default function DossiersPage() {
                       <span className="text-xs">{d.pieces_completion_pct}%</span>
                     </div>
                   </td>
+                  <td className="px-5 py-3"><button className="text-xs bg-red-50 text-red-600 px-2 py-1 rounded-lg" onClick={async () => { if (confirm(`Supprimer le dossier ${d.reference} ? Toutes ses pièces et paiements seront supprimés.`)) { try { await apiFetch(`/dossiers/${d.id}`, { method: "DELETE" }); load(); } catch (err: any) { alert(err.message); } } }}>Supprimer</button></td>
                 </tr>
               ))
             )}

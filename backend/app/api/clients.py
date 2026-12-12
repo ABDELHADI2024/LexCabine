@@ -52,6 +52,18 @@ def create_client(client_in: ClientCreate, db: Session = Depends(get_db), curren
     return client
 
 
+@router.delete("/{client_id}")
+def delete_client(client_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    client = db.query(Client).filter(Client.id == client_id).first()
+    if not client:
+        raise HTTPException(status_code=404, detail="Client introuvable")
+    if db.query(Dossier).filter(Dossier.client_id == client_id).count() > 0:
+        raise HTTPException(status_code=400, detail="Impossible : ce client a des dossiers. Supprimez d'abord ses dossiers.")
+    db.delete(client)
+    db.commit()
+    return {"message": "Client supprimé"}
+
+
 @router.get("/", response_model=list[ClientOut])
 def list_clients(skip: int = 0, limit: int = 50, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     return db.query(Client).offset(skip).limit(limit).all()

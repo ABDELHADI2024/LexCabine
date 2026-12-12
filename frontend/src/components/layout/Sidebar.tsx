@@ -4,13 +4,13 @@ import { usePathname } from "next/navigation";
 import { useLang } from "@/lib/i18n";
 
 const nav = [
-  { href: "/dashboard", key: "nav.dashboard" as const, icon: "🏠" },
-  { href: "/clients", key: "nav.clients" as const, icon: "👥" },
-  { href: "/dossiers", key: "nav.dossiers" as const, icon: "📁" },
-  { href: "/agenda", key: "nav.agenda" as const, icon: "📅" },
-  { href: "/caisse", key: "nav.caisse" as const, icon: "💵" },
-  { href: "/bibliotheque", key: "nav.bibliotheque" as const, icon: "📚" },
-  { href: "/dashboard", key: "nav.settings" as const, icon: "⚙️", disabled: true },
+  { href: "/dashboard", key: "nav.dashboard" as const, icon: "🏠", disabled: false },
+  { href: "/clients", key: "nav.clients" as const, icon: "👥", disabled: false },
+  { href: "/dossiers", key: "nav.dossiers" as const, icon: "📁", disabled: false },
+  { href: "/agenda", key: "nav.agenda" as const, icon: "📅", disabled: false },
+  { href: "/caisse", key: "nav.caisse" as const, icon: "💵", disabled: false },
+  { href: "/bibliotheque", key: "nav.bibliotheque" as const, icon: "📚", disabled: false },
+  { href: "/parametres", key: "nav.settings" as const, icon: "⚙️", disabled: false },
 ];
 
 export default function Sidebar() {
@@ -55,3 +55,4 @@ export default function Sidebar() {
     </aside>
   );
 }
+

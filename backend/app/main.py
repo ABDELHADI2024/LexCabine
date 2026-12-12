@@ -20,6 +20,35 @@ app = FastAPI(
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
 )
 
+from fastapi import Request
+from app.db.session import SessionLocal
+from app.models.audit import AuditLog
+from app.core.security import decode_token
+
+
+@app.middleware("http")
+async def audit_middleware(request: Request, call_next):
+    response = await call_next(request)
+    if request.method in ("POST", "PATCH", "PUT", "DELETE") and response.status_code < 400:
+        try:
+            auth = request.headers.get("Authorization", "")
+            user_id = decode_token(auth.replace("Bearer ", "")) if auth.startswith("Bearer ") else None
+            parts = [p for p in request.url.path.split("/") if p]
+            # /api/v1/<entity>/<id>/...
+            entity_type = parts[2] if len(parts) > 2 else "root"
+            entity_id = parts[3] if len(parts) > 3 else "-"
+            db = SessionLocal()
+            try:
+                db.add(AuditLog(user_id=user_id, action=request.method, entity_type=entity_type,
+                                entity_id=entity_id, ip_address=request.client.host if request.client else None))
+                db.commit()
+            finally:
+                db.close()
+        except Exception:
+            pass
+    return response
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.BACKEND_CORS_ORIGINS,

@@ -117,6 +117,24 @@ async def upload_piece(dossier_id: str, piece_id: str, file: UploadFile = File(.
     return piece
 
 
+@router.delete("/{dossier_id}")
+def delete_dossier(dossier_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    dossier = db.query(Dossier).filter(Dossier.id == dossier_id).first()
+    if not dossier:
+        raise HTTPException(status_code=404, detail="Dossier introuvable")
+    from app.models.document import DocumentChunk
+    from app.models.payment import PaymentReceipt, CourtExpense
+    from app.models.hearing import HearingDeadline
+    db.query(DocumentChunk).filter(DocumentChunk.dossier_id == dossier_id).delete()
+    db.query(PaymentReceipt).filter(PaymentReceipt.dossier_id == dossier_id).delete()
+    db.query(CourtExpense).filter(CourtExpense.dossier_id == dossier_id).delete()
+    db.query(HearingDeadline).filter(HearingDeadline.dossier_id == dossier_id).delete()
+    db.query(DossierPiece).filter(DossierPiece.dossier_id == dossier_id).delete()
+    db.delete(dossier)
+    db.commit()
+    return {"message": "Dossier supprimé"}
+
+
 @router.get("/{dossier_id}", response_model=DossierOut)
 def get_dossier(dossier_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     dossier = db.query(Dossier).filter(Dossier.id == dossier_id).first()

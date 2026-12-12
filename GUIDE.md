@@ -133,9 +133,20 @@ Deux sources alimentent le système :
 | Interface bilingue FR/AR | Bascule **FR ⇄ العربية** dans l'en-tête et sur l'écran de connexion (choix mémorisé) : menu, titres de pages, dashboard et libellés principaux traduits, **direction RTL automatique** en arabe (menu à droite). Indispensable : au tribunal marocain, l'avocat plaide en arabe. Les textes longs (formulaires détaillés, messages) restent progressivement traduisibles via le dictionnaire central `frontend/src/lib/i18n.tsx` | ✅ |
 | Bibliothèque juridique | Page `/bibliotheque` : import en 1 clic des textes officiels Adala (ministère de la Justice), upload de PDF de lois, chat « Interroger les textes », et croisement dossier + lois dans la fiche dossier (citations marquées « loi ») | ✅ |
 | Dashboard | KPIs : dossiers actifs/incomplets, clients, solde espèces réel | ✅ |
-| Audit log | Modèle prêt, pas encore alimenté | ⚠️ |
+| Audit log | Middleware automatique (chaque POST/PATCH/DELETE est journalisé : utilisateur, action, entité, IP) + page Paramètres | ✅ |
+| Recherche globale | Ctrl+K : recherche clients + dossiers (référence, titre, CIN/ICE, partie adverse) | ✅ |
+| Suppressions | Client (bloqué s'il a des dossiers) et dossier (cascade complète) avec confirmation | ✅ |
 | Portail client | Rôle prévu, pas d'interface | ❌ |
 | Mahakim | N° RG manuel uniquement | ❌ |
+
+## 4bis. Architecture cible : SaaS multi-cabinets
+
+Le produit est conçu pour être **hébergé en SaaS** (pas installé chez chaque avocat) :
+
+- **Une seule plateforme** pour tous les cabinets ; chaque avocat se connecte avec son compte depuis un navigateur (PC ou **tablette**), tout le monde utilise la même application.
+- **Isolation par cabinet (multi-tenancy)** : clients, dossiers, pièces, paiements, agenda, lois indexées et embeddings restent **privés par cabinet** — le modèle d'IA est commun (installé une fois sur le serveur), mais les données de chaque cabinet ne sont jamais mélangées ni visibles par un autre.
+- L'IA (embeddings, OCR, génération) tourne **côté serveur** : la tablette de l'avocat n'a besoin que d'un navigateur.
+- État actuel : le code est monoposte (une base = un cabinet). Le passage SaaS consistera à ajouter l'identifiant du cabinet (tenant) à chaque entité et à filtrer toutes les requêtes dessus — étape prévue avant l'ouverture commerciale.
 
 ## 5. Architecture technique
 
