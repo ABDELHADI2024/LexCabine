@@ -22,7 +22,7 @@
 | 10 | Frais de justice | ⚠️ | Modèle `CourtExpense` prêt |
 | 11 | Agenda : audiences & délais Loi 58.25 | ⚠️ | Modèle `HearingDeadline` prêt |
 | 12 | Audit log | ⚠️ | Modèle prêt, jamais alimenté |
-| 13 | KYC client (Loi 66.23) | ❌ | Champs présents, aucun flux |
+| 13 | KYC client (Loi 66.23) | ✅ | `POST /clients/{id}/kyc/upload` + validation via PATCH, document visible dans la liste Clients |
 | 14 | Recherche globale Ctrl+K | ❌ | Décoratif dans le header |
 | 15 | Édition client/dossier + recherche clients | ✅ | `PATCH /clients/{id}`, `PATCH /dossiers/{id}`, recherche instantanée |
 | 16 | Atelier de plaidoirie RTL | ❌ | Champ `pleading_completion_pct` inerte |
@@ -37,9 +37,12 @@
 - **MVP V1 (cœur métier) : ~70 %**
 - **Produit complet 100 % (ERP + RAG) : ~25 %**
 
+## 🎉 PHASE A TERMINÉE (2026-12-12)
+Upload pièces ✅ · Édition client/dossier ✅ · Recherche clients ✅ · KYC complet ✅ · **15/15 tests de bout en bout PASS** (TestClient FastAPI) · `requirements.txt` mis à jour (compatible Python 3.15)
+
 ## Prochaines étapes proposées
-1. 🟡 Corrections rapides : chemin SQLite compatible Windows (`sqlite:///./cabinet.db`), `.gitignore`, `.env.example`
-2. 📎 Upload pièces + KYC
+1. ✅ Corrections rapides : chemin SQLite compatible Windows (`sqlite:///./cabinet.db`), `.gitignore`, `.env.example`
+2. ✅ Upload pièces + KYC (Phase A terminée)
 3. 💰 API Caisse (reçus, chèques, plafond espèces) — modèle prêt
 4. 📅 Agenda + calcul délais 58.25 — modèle prêt
 5. ✏️ Édition dossiers/clients + recherche

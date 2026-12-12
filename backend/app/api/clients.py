@@ -1,4 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException
+import re
+import shutil
+from pathlib import Path
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from sqlalchemy.orm import Session
 from app.db.session import get_db
 from app.models.user import User
@@ -52,6 +55,27 @@ def create_client(client_in: ClientCreate, db: Session = Depends(get_db), curren
 @router.get("/", response_model=list[ClientOut])
 def list_clients(skip: int = 0, limit: int = 50, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     return db.query(Client).offset(skip).limit(limit).all()
+
+
+KYC_ROOT = Path(__file__).resolve().parents[2] / "uploads" / "clients"
+
+
+@router.post("/{client_id}/kyc/upload", response_model=ClientOut)
+async def upload_kyc(client_id: str, file: UploadFile = File(...), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    client = db.query(Client).filter(Client.id == client_id).first()
+    if not client:
+        raise HTTPException(status_code=404, detail="Client introuvable")
+    safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", file.filename or "kyc")
+    dest_dir = KYC_ROOT / client_id
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest = dest_dir / safe_name
+    with dest.open("wb") as out:
+        shutil.copyfileobj(file.file, out)
+    client.kyc_document_url = f"/uploads/clients/{client_id}/{dest.name}"
+    client.kyc_verified = False
+    db.commit()
+    db.refresh(client)
+    return client
 
 
 @router.patch("/{client_id}", response_model=ClientOut)

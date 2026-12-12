@@ -5,3 +5,6 @@ __pycache__/
 node_modules/
 .next/
 uploads/
+.venv/
+test_*.db
+requirements_test.txt

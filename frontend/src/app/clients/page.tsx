@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import AppShell from "@/components/layout/AppShell";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, uploadKyc, API_ORIGIN } from "@/lib/api";
 import type { Client } from "@/types";
 
 export default function ClientsPage() {
@@ -185,6 +185,11 @@ export default function ClientsPage() {
                     ) : (
                       <span className="text-amber-600 text-xs">En attente</span>
                     )}
+                    <div className="flex flex-col gap-1 mt-1">
+                      {c.kyc_document_url && <a href={`${API_ORIGIN}${c.kyc_document_url}`} target="_blank" rel="noreferrer" className="text-xs text-blue-700 underline">📎 Voir le document</a>}
+                      <label className="text-xs text-[#1e3a5f] underline cursor-pointer">📎 Téléverser un document KYC<input type="file" className="hidden" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { try { await uploadKyc(c.id, f); load(); } catch (err: any) { alert(err.message); } } }} /></label>
+                      {!c.kyc_verified && c.kyc_document_url && <button className="text-xs bg-emerald-100 text-emerald-800 px-2 py-1 rounded-lg w-fit" onClick={async () => { try { await apiFetch(`/clients/${c.id}`, { method: "PATCH", body: JSON.stringify({ kyc_verified: true }) }); load(); } catch (err: any) { alert(err.message); } }}>Valider le KYC</button>}
+                    </div>
                   </td>
                 </tr>
               ))
