@@ -202,8 +202,23 @@ def ingest_dossier(dossier_id: str, db: Session = Depends(get_db), current_user:
     total_chunks = 0
     ingested = []
     for piece in pieces:
-        rel = (piece.file_url or "").lstrip("/")
-        path = UPLOAD_ROOT.parent / rel if rel.startswith("uploads/") else UPLOAD_ROOT / rel
+        raw_url = piece.file_url or ""
+        tmp_download = None
+        if raw_url.startswith("http://") or raw_url.startswith("https://"):
+            # Fichier stocké sur Supabase Storage : téléchargement temporaire pour extraction
+            try:
+                import httpx as _httpx
+                _resp = _httpx.get(raw_url, timeout=120)
+                _resp.raise_for_status()
+                tmp_dir = UPLOAD_ROOT / "_tmp"; tmp_dir.mkdir(parents=True, exist_ok=True)
+                tmp_download = tmp_dir / Path(raw_url.split("?")[0]).name
+                tmp_download.write_bytes(_resp.content)
+                path = tmp_download
+            except Exception:
+                continue
+        else:
+            rel = raw_url.lstrip("/")
+            path = UPLOAD_ROOT.parent / rel if rel.startswith("uploads/") else UPLOAD_ROOT / rel
         if not path.exists():
             continue
         count = 0
@@ -214,6 +229,8 @@ def ingest_dossier(dossier_id: str, db: Session = Depends(get_db), current_user:
                     chunk_index=count, content=chunk, page_number=page,
                 ))
                 count += 1
+        if tmp_download is not None:
+            tmp_download.unlink(missing_ok=True)
         if count:
             ingested.append({"piece_id": piece.id, "title": piece.title_fr, "chunks": count})
             total_chunks += count

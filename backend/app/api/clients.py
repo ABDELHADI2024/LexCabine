@@ -78,12 +78,8 @@ async def upload_kyc(client_id: str, file: UploadFile = File(...), db: Session =
     if not client:
         raise HTTPException(status_code=404, detail="Client introuvable")
     safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", file.filename or "kyc")
-    dest_dir = KYC_ROOT / client_id
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    dest = dest_dir / safe_name
-    with dest.open("wb") as out:
-        shutil.copyfileobj(file.file, out)
-    client.kyc_document_url = f"/uploads/clients/{client_id}/{dest.name}"
+    from app.core.storage import save_upload_stream
+    client.kyc_document_url = save_upload_stream(file.file, f"clients/{client_id}/{safe_name}")
     client.kyc_verified = False
     db.commit()
     db.refresh(client)

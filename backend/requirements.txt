@@ -12,3 +12,4 @@ email-validator>=2.2.0
 bcrypt>=4.2.1
 httpx>=0.28.0
 pypdf>=5.0.0
+psycopg[binary]>=3.2.0  # PostgreSQL (Supabase) — pilote moderne, roues pour Python 3.15

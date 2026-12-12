@@ -148,6 +148,18 @@ Le produit est conçu pour être **hébergé en SaaS** (pas installé chez chaqu
 - L'IA (embeddings, OCR, génération) tourne **côté serveur** : la tablette de l'avocat n'a besoin que d'un navigateur.
 - État actuel : **multi-tenancy implémentée et testée** — table `cabinets`, `cabinet_id` sur utilisateurs/clients/dossiers/paiements/frais/audiences/chunks/audit, inscription = nouveau cabinet (ou jonction via `cabinet_id` pour un collaborateur), unicité CIN **par cabinet**, toutes les API filtrées par cabinet (accès croisé → 404, vérifié par tests d'isolation entre 2 cabinets). La bibliothèque de lois reste un corpus **global partagé** (textes publics). ⚠️ Les anciennes bases SQLite locales doivent être recréées (ou migrées via Alembic) pour les nouvelles colonnes.
 
+### Connecter LexCabine à un projet Supabase existant
+
+Le code est prêt pour Supabase (PostgreSQL + Storage), avec repli local automatique :
+
+1. Dans ton dashboard Supabase : **Connect** (bouton en haut) → onglet **Connection pooling** → copier l'URI (format `postgresql://postgres.<REF>:<MOT_DE_PASSE>@<region>.pooler.supabase.com:6543/postgres`).
+2. Dans **Settings → API**, récupérer l'**URL du projet** (`https://<REF>.supabase.co`) et la clé **service_role** (secrète — serveur uniquement, jamais dans le frontend).
+3. Dans le dashboard : **Storage** → créer un bucket nommé `pieces` (public pour les URLs directes, ou privé + URLs signées en phase suivante).
+4. Remplir `backend/.env` à partir de `backend/.env.example` :
+   `DATABASE_URL=<URI pooler>`, `STORAGE_BACKEND=supabase`, `SUPABASE_URL=...`, `SUPABASE_SERVICE_KEY=...`
+5. Lancer le backend : les tables sont créées au démarrage (`create_all`), puis `python seed.py` pour le compte admin du premier cabinet.
+6. Les pièces téléversées partent alors dans Supabase Storage (URLs publiques stockées en base) ; le RAG les re-télécharge temporairement pour l'extraction/OCR. Sans ces variables, tout continue en local (SQLite + disque).
+
 ## 5. Architecture technique
 
 ```

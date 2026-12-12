@@ -1,6 +1,13 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api/v1";
 export const API_ORIGIN = API_URL.replace(/\/api\/v1\/?$/, "");
 
+/** URL d'un fichier : absolue (Supabase Storage) telle quelle, sinon relative au backend local. */
+export function resolveFileUrl(url?: string | null): string {
+  if (!url) return "";
+  if (url.startsWith("http://") || url.startsWith("https://")) return url;
+  return `${API_ORIGIN}${url.startsWith("/") ? url : "/" + url}`;
+}
+
 export async function uploadKyc(clientId: string, file: File) {
   const form = new FormData();
   form.append("file", file);

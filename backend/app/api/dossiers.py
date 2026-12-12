@@ -105,12 +105,8 @@ async def upload_piece(dossier_id: str, piece_id: str, file: UploadFile = File(.
     if not piece:
         raise HTTPException(status_code=404, detail="Piece introuvable")
     safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", file.filename or "piece")
-    dest_dir = UPLOAD_ROOT / dossier_id
-    dest_dir.mkdir(parents=True, exist_ok=True)
-    dest = dest_dir / f"{piece_id}_{safe_name}"
-    with dest.open("wb") as out:
-        shutil.copyfileobj(file.file, out)
-    piece.file_url = f"/uploads/{dossier_id}/{dest.name}"
+    from app.core.storage import save_upload_stream
+    piece.file_url = save_upload_stream(file.file, f"{dossier_id}/{piece_id}_{safe_name}")
     piece.status = "RECU_A_VERIFIER"
     piece.uploaded_at = datetime.utcnow()
     db.commit()

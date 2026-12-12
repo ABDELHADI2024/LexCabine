@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
-import { apiFetch, uploadPiece, API_ORIGIN } from "@/lib/api";
+import { apiFetch, uploadPiece, API_ORIGIN, resolveFileUrl } from "@/lib/api";
 import type { Dossier, DossierPiece } from "@/types";
 import Link from "next/link";
 
@@ -215,7 +215,7 @@ export default function DossierDetailPage() {
                 <div>
                   <div className="text-sm font-medium text-slate-800">{p.title_fr}</div>
                   <div className="text-xs text-slate-400" dir="rtl">{p.title_ar}</div>
-                  {p.file_url && <a href={`${API_ORIGIN}${p.file_url}`} target="_blank" rel="noreferrer" className="text-xs text-blue-700 underline">📎 Voir le fichier</a>}
+                  {p.file_url && <a href={`${resolveFileUrl(p.file_url)}${p.file_url}`} target="_blank" rel="noreferrer" className="text-xs text-blue-700 underline">📎 Voir le fichier</a>}
                   <label className="text-xs text-[#1e3a5f] underline cursor-pointer">📎 Téléverser<input type="file" className="hidden" onChange={(e) => uploadHandler(p.id, e.target.files?.[0])} /></label>
                 </div>
               </div>
@@ -301,3 +301,5 @@ export default function DossierDetailPage() {
     </AppShell>
   );
 }
+
+
