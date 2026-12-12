@@ -12,3 +12,7 @@ email-validator>=2.2.0
 bcrypt>=4.2.1
 httpx>=0.28.0
 pypdf>=5.0.0
+# OCR local (images/scans) — nécessite Python <= 3.13 (roues onnxruntime)
+rapidocr-onnxruntime>=1.2.0
+pillow>=10.0.0
+PyMuPDF>=1.24.0

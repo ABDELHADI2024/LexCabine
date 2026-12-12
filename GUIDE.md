@@ -112,7 +112,7 @@ Deux sources alimentent le système :
 
 ### Limites actuelles (assumées)
 
-- Les **images/scans sans texte** (photos de pièces) ne sont pas encore lus (OCR = phase suivante).
+- Les **images/scans** sont lus par **OCR local** (RapidOCR/ONNX, repli pytesseract) : PNG/JPG/WebP/BMP/TIFF, et PDF scannés sans texte via rendu PyMuPDF + OCR. ⚠️ Nécessite **Python ≤ 3.13** (roues onnxruntime absentes pour 3.15+) et le runtime Microsoft VC++ ; la qualité sur l'arabe manuscrit/photo floue reste variable — toujours vérifier les citations.
 - La recherche est **lexicale** (TF-IDF) : elle trouve les mots de la question. Une recherche **sémantique par embeddings** (comprendre « licenciement injustifié » ≈ « rupture abusive du contrat ») viendra en phase suivante.
 - La **rédaction de plaidoirie** complète (FR/AR RTL) est la prochaine étape : elle utilisera les mêmes passages cités.
 

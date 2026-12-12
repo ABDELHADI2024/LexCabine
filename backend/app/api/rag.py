@@ -35,16 +35,65 @@ def tokenize(text: str) -> list[str]:
     return [w for w in words if len(w) > 2 and w not in STOPWORDS]
 
 
+_OCR_ENGINE = None
+
+
+def ocr_image(path: Path) -> str:
+    """OCR local sur image (photo/scan) : RapidOCR si dispo, sinon pytesseract si installé."""
+    global _OCR_ENGINE
+    try:
+        if _OCR_ENGINE is None:
+            from rapidocr_onnxruntime import RapidOCR
+            _OCR_ENGINE = RapidOCR()
+        result, _elapsed = _OCR_ENGINE(str(path))
+        if not result:
+            return ""
+        # result: liste [box, texte, confiance] -> tri haut->bas puis gauche->droite
+        items = [(box[0][1], box[0][0], txt) for box, txt, _conf in result]
+        items.sort(key=lambda x: (round(x[0] / 10), x[1]))
+        return "\n".join(txt for _y, _x, txt in items)
+    except Exception:
+        try:
+            import pytesseract
+            from PIL import Image
+            return pytesseract.image_to_string(Image.open(path))
+        except Exception:
+            return ""
+
+
 def extract_text(path: Path) -> list[tuple[str, int | None]]:
     """Retourne une liste (texte, page) selon l'extension du fichier."""
     suffix = path.suffix.lower()
     if suffix == ".pdf":
+        pages: list[tuple[str, int | None]] = []
         try:
             from pypdf import PdfReader
             reader = PdfReader(str(path))
-            return [(page.extract_text() or "", i + 1) for i, page in enumerate(reader.pages)]
+            pages = [(page.extract_text() or "", i + 1) for i, page in enumerate(reader.pages)]
         except Exception:
-            return []
+            pages = []
+        # PDF scanné (aucun texte) -> rendu PyMuPDF + OCR si disponible
+        if pages and all(not t.strip() for t, _ in pages):
+            try:
+                import fitz  # PyMuPDF
+                doc = fitz.open(str(path))
+                ocr_pages = []
+                for i, page in enumerate(doc):
+                    pix = page.get_pixmap(dpi=200)
+                    tmp = path.with_suffix(f".p{i}.png")
+                    pix.save(str(tmp))
+                    try:
+                        ocr_pages.append((ocr_image(tmp), i + 1))
+                    finally:
+                        tmp.unlink(missing_ok=True)
+                if any(t.strip() for t, _ in ocr_pages):
+                    return ocr_pages
+            except Exception:
+                pass
+        return pages
+    if suffix in (".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"):
+        text = ocr_image(path)
+        return [(text, 1)] if text.strip() else []
     if suffix in (".txt", ".md"):
         try:
             return [(path.read_text(encoding="utf-8", errors="ignore"), 1)]
