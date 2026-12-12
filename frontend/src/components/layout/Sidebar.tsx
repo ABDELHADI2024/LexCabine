@@ -6,7 +6,7 @@ const nav = [
   { href: "/dashboard", label: "Tableau de bord", icon: "🏠" },
   { href: "/clients", label: "Clients & KYC", icon: "👥" },
   { href: "/dossiers", label: "Dossiers", icon: "📁" },
-  { href: "/dashboard", label: "Agenda", icon: "📅", disabled: true },
+  { href: "/agenda", label: "Agenda", icon: "📅" },
   { href: "/caisse", label: "Caisse", icon: "💵" },
   { href: "/dashboard", label: "Paramètres", icon: "⚙️", disabled: true },
 ];

@@ -20,7 +20,7 @@
 | 8 | Upload de fichiers pièces | ✅ | `POST /dossiers/{id}/pieces/{id}/upload`, servis sur `/uploads`, statut → RECU_A_VERIFIER |
 | 9 | Paiements / Reçus numérotés (plafond 10 000 MAD) | ✅ | API `/payments` + page `/caisse` : reçus `REC-2026-0001`, plafond espèces contrôlé backend+frontend, chèques (n° requis, statut EN_COFFRE), résumé par moyen |
 | 10 | Frais de justice | ✅ | API `/payments/expenses` + formulaire page Caisse, case « facturé au client » |
-| 11 | Agenda : audiences & délais Loi 58.25 | ⚠️ | Modèle `HearingDeadline` prêt |
+| 11 | Agenda : audiences & délais Loi 58.25 | ✅ | API `/hearings` + page `/agenda` : échéances CRUD, filtre prochaines 30 j, badge CRITIQUE, calculateur de délai (appel 30 j par défaut, prescription 365 j, personnalisé) — délais indicatifs à valider |
 | 12 | Audit log | ⚠️ | Modèle prêt, jamais alimenté |
 | 13 | KYC client (Loi 66.23) | ✅ | `POST /clients/{id}/kyc/upload` + validation via PATCH, document visible dans la liste Clients |
 | 14 | Recherche globale Ctrl+K | ❌ | Décoratif dans le header |
@@ -34,8 +34,11 @@
 | 22 | PostgreSQL | ❌ | SQLite `/tmp/...` (⚠️ invalide sous Windows) |
 
 ## Avancement global estimé
-- **MVP V1 (cœur métier) : ~85 %**
+- **MVP V1 (cœur métier) : ~92 %**
 - **Produit complet 100 % (ERP + RAG) : ~25 %**
+
+## 🎉 PHASE C TERMINÉE (2026-12-12)
+Agenda complet ✅ · **10/10 tests backend PASS** · build frontend vert (route `/agenda`)
 
 ## 🎉 PHASE B TERMINÉE (2026-12-12)
 Caisse complète ✅ · **10/10 tests backend PASS** · **build frontend 100 % vert** (lint `any` désactivé dans eslint.config, type `kyc_document_url` corrigé) · le KPI dashboard « solde caisse espèces » est maintenant réel

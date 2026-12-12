@@ -75,6 +75,17 @@ export type CourtExpense = {
   is_billed_to_client: boolean;
 };
 
+export type Hearing = {
+  id: string;
+  dossier_id: string;
+  event_type: string;
+  title: string;
+  event_date: string;
+  court_room?: string;
+  is_critical: boolean;
+  notes?: string;
+};
+
 export type KPIs = {
   dossiers_total: number;
   dossiers_actifs: number;
