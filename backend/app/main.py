@@ -5,7 +5,8 @@ from fastapi.staticfiles import StaticFiles
 from app.core.config import get_settings
 from app.db.base import Base
 from app.db.session import engine
-from app.api import auth, clients, dossiers, dashboard, payments, hearings
+from app.api import auth, clients, dossiers, dashboard, payments, hearings, rag
+from app.models.document import DocumentChunk  # noqa: F401 - enregistre la table RAG
 
 settings = get_settings()
 
@@ -34,6 +35,7 @@ app.include_router(dossiers.router, prefix=f"{settings.API_V1_STR}/dossiers", ta
 app.include_router(dashboard.router, prefix=f"{settings.API_V1_STR}/dashboard", tags=["Dashboard"])
 app.include_router(payments.router, prefix=f"{settings.API_V1_STR}/payments", tags=["Caisse"])
 app.include_router(hearings.router, prefix=f"{settings.API_V1_STR}/hearings", tags=["Agenda"])
+app.include_router(rag.router, prefix=f"{settings.API_V1_STR}/rag", tags=["RAG"])
 
 
 UPLOAD_DIR = Path(__file__).resolve().parents[1] / "uploads"

@@ -46,6 +46,35 @@ export default function DossierDetailPage() {
 
   useEffect(() => { load(); }, [id]);
 
+  const [ragQuestion, setRagQuestion] = useState("");
+  const [ragAnswer, setRagAnswer] = useState("");
+  const [ragCitations, setRagCitations] = useState<any[]>([]);
+  const [ragInfo, setRagInfo] = useState("");
+
+  const ingestDocs = async () => {
+    try {
+      const res = await apiFetch(`/rag/dossiers/${id}/ingest`, { method: "POST" });
+      setRagInfo(`Indexation terminée : ${res.total_chunks} paragraphes extraits de ${res["pieces_ingerées"]?.length || 0} pièce(s). Vous pouvez poser vos questions.`);
+    } catch (e: any) { alert(e.message); }
+  };
+
+  const askRag = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      const res = await apiFetch(`/rag/dossiers/${id}/ask`, { method: "POST", body: JSON.stringify({ question: ragQuestion }) });
+      setRagAnswer(res.answer);
+      setRagCitations(res.citations || []);
+    } catch (err: any) { alert(err.message); }
+  };
+
+  const summarizeRag = async () => {
+    try {
+      const res = await apiFetch(`/rag/dossiers/${id}/summary`);
+      setRagAnswer(res.summary);
+      setRagCitations([]);
+    } catch (err: any) { alert(err.message); }
+  };
+
   const validatePiece = async (pieceId: string) => {
     try {
       const res = await apiFetch(`/dossiers/${id}/pieces/${pieceId}/validate`, { method: "PATCH" });
@@ -194,6 +223,40 @@ export default function DossierDetailPage() {
             </li>
           ))}
         </ul>
+      </div>
+
+      {/* Assistant RAG */}
+      <div className="bg-white rounded-xl border border-slate-200 p-5 mt-6">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div>
+            <h2 className="font-semibold text-slate-800">🤖 Assistant RAG — interroger ce dossier</h2>
+            <p className="text-xs text-slate-500 mt-0.5">Les pièces téléversées sont indexées (texte extrait + découpé), puis vos questions retrouvent les passages pertinents avec citations.</p>
+          </div>
+          <div className="flex gap-2">
+            <button onClick={ingestDocs} className="text-xs bg-[#1e3a5f] text-white px-3 py-2 rounded-lg">Indexer les documents</button>
+            <button onClick={summarizeRag} className="text-xs border border-[#1e3a5f] text-[#1e3a5f] px-3 py-2 rounded-lg">Résumer le dossier</button>
+          </div>
+        </div>
+        {ragInfo && <div className="mt-3 bg-emerald-50 text-emerald-700 text-sm p-3 rounded-lg border border-emerald-200">{ragInfo}</div>}
+        <form onSubmit={askRag} className="flex gap-2 mt-4">
+          <input value={ragQuestion} onChange={(e) => setRagQuestion(e.target.value)} placeholder="Ex : Quelle est la date du licenciement ? L’indemnité a-t-elle été payée ?" className="flex-1 border rounded-lg px-3 py-2 text-sm" required />
+          <button type="submit" className="bg-[#c9a227] text-white px-4 py-2 rounded-lg text-sm font-medium">Poser la question</button>
+        </form>
+        {ragAnswer && (
+          <div className="mt-4">
+            <div className="bg-slate-50 border border-slate-200 rounded-lg p-4 text-sm whitespace-pre-wrap">{ragAnswer}</div>
+            {ragCitations.length > 0 && (
+              <div className="mt-3 space-y-2">
+                <div className="text-xs font-medium text-slate-600">Sources ({ragCitations.length}) :</div>
+                {ragCitations.map((cc: any, i: number) => (
+                  <div key={i} className="text-xs bg-blue-50 border border-blue-100 rounded-lg p-2">
+                    <strong>{cc.piece_title}</strong>{cc.page ? ` — page ${cc.page}` : ""} : <span className="text-slate-600">{cc.extrait}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="mt-4 text-xs text-slate-400">

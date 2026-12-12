@@ -25,17 +25,20 @@
 | 13 | KYC client (Loi 66.23) | ✅ | `POST /clients/{id}/kyc/upload` + validation via PATCH, document visible dans la liste Clients |
 | 14 | Recherche globale Ctrl+K | ❌ | Décoratif dans le header |
 | 15 | Édition client/dossier + recherche clients | ✅ | `PATCH /clients/{id}`, `PATCH /dossiers/{id}`, recherche instantanée |
-| 16 | Atelier de plaidoirie RTL | ❌ | Champ `pleading_completion_pct` inerte |
+| 16 | Atelier de plaidoirie RTL | 🟡 | Génération complète à venir ; le RAG fournit les passages cités |
+| 19 | RAG (recherche documentaire IA) | ✅ | Ingestion PDF/DOCX/TXT des pièces → chunks en base → recherche TF-IDF → réponses/résumé avec citations ; mode LLM optionnel via `OPENAI_API_KEY` |
 | 17 | Portail client | ❌ | Rôle `CLIENT_PORTAIL` prévu seulement |
 | 18 | Intégration Mahakim | ❌ | `rg_number` manuel |
-| 19 | RAG (recherche documentaire IA) | ❌ | Futur |
 | 20 | Migrations Alembic | ❌ | `create_all()` pour l'instant |
-| 21 | Tests automatisés | ❌ | Aucun |
-| 22 | PostgreSQL | ❌ | SQLite `/tmp/...` (⚠️ invalide sous Windows) |
+| 21 | Tests automatisés | 🟡 | Suites de test par phase exécutées manuellement (15+10+10+RAG PASS) ; pas encore de suite pytest versionnée |
+| 22 | PostgreSQL | ❌ | SQLite local `backend/cabinet_v1.db` pour l'instant |
 
 ## Avancement global estimé
-- **MVP V1 (cœur métier) : ~92 %**
-- **Produit complet 100 % (ERP + RAG) : ~25 %**
+- **MVP V1 (cœur métier) : ~95 %**
+- **Produit complet 100 % (ERP + RAG) : ~55 %**
+
+## 🎉 PHASE D (RAG) TERMINÉE (2026-12-12)
+Voir `GUIDE.md` · ingestion PDF/DOCX/TXT des pièces → chunks → TF-IDF → réponses+r résumé avec citations · **tests automatisés PASS** · build frontend vert
 
 ## 🎉 PHASE C TERMINÉE (2026-12-12)
 Agenda complet ✅ · **10/10 tests backend PASS** · build frontend vert (route `/agenda`)
