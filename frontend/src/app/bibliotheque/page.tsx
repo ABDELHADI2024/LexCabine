@@ -1,12 +1,14 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import AppShell from "@/components/layout/AppShell";
+import { useLang } from "@/lib/i18n";
 import { apiFetch } from "@/lib/api";
 
 type Law = { title: string; chunks: number; source_url?: string };
 type Official = { title: string; url: string; note: string; indexed: boolean };
 
 export default function BibliothequePage() {
+  const { t } = useLang();
   const [laws, setLaws] = useState<Law[]>([]);
   const [officials, setOfficials] = useState<Official[]>([]);
   const [info, setInfo] = useState("");
@@ -64,7 +66,7 @@ export default function BibliothequePage() {
   return (
     <AppShell>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">Bibliothèque juridique</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{t("biblio.title")}</h1>
         <p className="text-slate-500 text-sm">Textes officiels indexés pour le RAG — les réponses citent l’article/texte et la page.</p>
       </div>
 
@@ -150,3 +152,5 @@ export default function BibliothequePage() {
     </AppShell>
   );
 }
+
+

@@ -129,6 +129,7 @@ Deux sources alimentent le système :
 | Caisse | Reçus numérotés `REC-2026-0001`, plafond espèces 10 000 MAD, chèques suivis, destination CARPA, frais de justice, historique + résumé | ✅ |
 | Agenda | Audiences/délais CRUD, prochaines échéances 30 j, badge critique, calculateur de délai (appel 30 j par défaut) | ✅ |
 | RAG | Indexation des pièces, questions/réponses avec citations, résumé de dossier, mode LLM optionnel | ✅ |
+| Interface bilingue FR/AR | Bascule **FR ⇄ العربية** dans l'en-tête et sur l'écran de connexion (choix mémorisé) : menu, titres de pages, dashboard et libellés principaux traduits, **direction RTL automatique** en arabe (menu à droite). Indispensable : au tribunal marocain, l'avocat plaide en arabe. Les textes longs (formulaires détaillés, messages) restent progressivement traduisibles via le dictionnaire central `frontend/src/lib/i18n.tsx` | ✅ |
 | Bibliothèque juridique | Page `/bibliotheque` : import en 1 clic des textes officiels Adala (ministère de la Justice), upload de PDF de lois, chat « Interroger les textes », et croisement dossier + lois dans la fiche dossier (citations marquées « loi ») | ✅ |
 | Dashboard | KPIs : dossiers actifs/incomplets, clients, solde espèces réel | ✅ |
 | Audit log | Modèle prêt, pas encore alimenté | ⚠️ |

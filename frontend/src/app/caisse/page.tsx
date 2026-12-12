@@ -1,12 +1,14 @@
 "use client";
 import { useEffect, useState } from "react";
 import AppShell from "@/components/layout/AppShell";
+import { useLang } from "@/lib/i18n";
 import { apiFetch } from "@/lib/api";
 import type { Dossier, Payment, CourtExpense } from "@/types";
 
 const CASH_LIMIT = 10000;
 
 export default function CaissePage() {
+  const { t } = useLang();
   const [dossiers, setDossiers] = useState<Dossier[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [expenses, setExpenses] = useState<CourtExpense[]>([]);
@@ -72,7 +74,7 @@ export default function CaissePage() {
   return (
     <AppShell>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">Caisse</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{t("caisse.title")}</h1>
         <p className="text-slate-500 text-sm">Reçus numérotés, chèques & frais de justice — plafond espèces {CASH_LIMIT.toLocaleString()} MAD</p>
       </div>
 
@@ -227,3 +229,5 @@ export default function CaissePage() {
     </AppShell>
   );
 }
+
+

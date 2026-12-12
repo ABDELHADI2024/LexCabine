@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import AppShell from "@/components/layout/AppShell";
+import { useLang } from "@/lib/i18n";
 import { apiFetch, uploadKyc, API_ORIGIN } from "@/lib/api";
 import type { Client } from "@/types";
 
 export default function ClientsPage() {
+  const { t } = useLang();
   const [clients, setClients] = useState<Client[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({
@@ -60,7 +62,7 @@ export default function ClientsPage() {
     <AppShell>
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Clients & KYC</h1>
+          <h1 className="text-2xl font-bold text-slate-900">{t("clients.title")}</h1>
           <p className="text-slate-500 text-sm">Gestion des clients et détection de conflits</p>
         </div>
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher (nom, CIN/ICE, WhatsApp)..." className="border rounded-lg px-3 py-2 text-sm w-72" />
@@ -200,3 +202,5 @@ export default function ClientsPage() {
     </AppShell>
   );
 }
+
+

@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useState } from "react";
 import AppShell from "@/components/layout/AppShell";
+import { useLang } from "@/lib/i18n";
 import { apiFetch } from "@/lib/api";
 import type { Dossier, Hearing } from "@/types";
 
 export default function AgendaPage() {
+  const { t } = useLang();
   const [dossiers, setDossiers] = useState<Dossier[]>([]);
   const [events, setEvents] = useState<Hearing[]>([]);
   const [upcoming, setUpcoming] = useState<Hearing[]>([]);
@@ -84,7 +86,7 @@ export default function AgendaPage() {
   return (
     <AppShell>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">Agenda & délais</h1>
+        <h1 className="text-2xl font-bold text-slate-900">{t("agenda.title")}</h1>
         <p className="text-slate-500 text-sm">Audiences, délais d’appel et prescriptions — suivi des échéances critiques</p>
       </div>
 
@@ -182,3 +184,5 @@ export default function AgendaPage() {
     </AppShell>
   );
 }
+
+

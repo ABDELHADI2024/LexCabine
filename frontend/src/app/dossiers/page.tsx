@@ -1,11 +1,13 @@
 "use client";
 import { useEffect, useState } from "react";
 import AppShell from "@/components/layout/AppShell";
+import { useLang } from "@/lib/i18n";
 import { apiFetch } from "@/lib/api";
 import type { Dossier, Client } from "@/types";
 import Link from "next/link";
 
 export default function DossiersPage() {
+  const { t } = useLang();
   const [dossiers, setDossiers] = useState<Dossier[]>([]);
   const [clients, setClients] = useState<Client[]>([]);
   const [showForm, setShowForm] = useState(false);
@@ -50,7 +52,7 @@ export default function DossiersPage() {
     <AppShell>
       <div className="flex justify-between items-center mb-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Dossiers</h1>
+          <h1 className="text-2xl font-bold text-slate-900">{t("dossiers.title")}</h1>
           <p className="text-slate-500 text-sm">Gestion des affaires & checklist pièces</p>
         </div>
         <button
@@ -211,3 +213,5 @@ export default function DossiersPage() {
     </AppShell>
   );
 }
+
+

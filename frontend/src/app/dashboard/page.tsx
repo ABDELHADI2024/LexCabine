@@ -4,8 +4,10 @@ import AppShell from "@/components/layout/AppShell";
 import { apiFetch } from "@/lib/api";
 import type { KPIs, Dossier } from "@/types";
 import Link from "next/link";
+import { useLang } from "@/lib/i18n";
 
 export default function DashboardPage() {
+  const { t } = useLang();
   const [kpis, setKpis] = useState<KPIs | null>(null);
   const [dossiers, setDossiers] = useState<Dossier[]>([]);
 
@@ -15,17 +17,17 @@ export default function DashboardPage() {
   }, []);
 
   const cards = [
-    { label: "Dossiers actifs", value: kpis?.dossiers_actifs ?? "—", color: "bg-blue-50 text-blue-800" },
-    { label: "Dossiers incomplets", value: kpis?.dossiers_incomplets ?? "—", color: "bg-amber-50 text-amber-800" },
-    { label: "Clients", value: kpis?.clients_total ?? "—", color: "bg-emerald-50 text-emerald-800" },
-    { label: "Caisse (espèces)", value: kpis ? `${kpis.solde_caisse_especes.toLocaleString("fr-MA")} MAD` : "—", color: "bg-slate-100 text-slate-800" },
+    { label: t("dashboard.active"), value: kpis?.dossiers_actifs ?? "—", color: "bg-blue-50 text-blue-800" },
+    { label: t("dashboard.incomplete"), value: kpis?.dossiers_incomplets ?? "—", color: "bg-amber-50 text-amber-800" },
+    { label: t("dashboard.clients"), value: kpis?.clients_total ?? "—", color: "bg-emerald-50 text-emerald-800" },
+    { label: t("dashboard.cash"), value: kpis ? `${kpis.solde_caisse_especes.toLocaleString("fr-MA")} MAD` : "—", color: "bg-slate-100 text-slate-800" },
   ];
 
   return (
     <AppShell>
       <div className="mb-6">
-        <h1 className="text-2xl font-bold text-slate-900">Tableau de bord</h1>
-        <p className="text-slate-500 text-sm">Vue d’ensemble du cabinet</p>
+        <h1 className="text-2xl font-bold text-slate-900">{t("dashboard.title")}</h1>
+        <p className="text-slate-500 text-sm">{t("dashboard.subtitle")}</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
@@ -39,7 +41,7 @@ export default function DashboardPage() {
 
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
         <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center">
-          <h2 className="font-semibold text-slate-800">Derniers dossiers</h2>
+          <h2 className="font-semibold text-slate-800">{t("dashboard.latest")}</h2>
           <Link href="/dossiers" className="text-sm text-[#1e3a5f] hover:underline">
             Voir tout →
           </Link>
