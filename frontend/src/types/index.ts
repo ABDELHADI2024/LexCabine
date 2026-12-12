@@ -16,6 +16,7 @@ export type Client = {
   email?: string;
   address?: string;
   kyc_verified: boolean;
+  kyc_document_url?: string;
   created_at: string;
 };
 
@@ -48,6 +49,30 @@ export type DossierPiece = {
   is_mandatory: boolean;
   status: string;
   file_url?: string;
+};
+
+export type Payment = {
+  id: string;
+  receipt_number: string;
+  dossier_id: string;
+  client_id: string;
+  payment_method: string;
+  amount_mad: number;
+  account_destination: string;
+  cheque_number?: string;
+  cheque_bank?: string;
+  cheque_due_date?: string;
+  cheque_status?: string;
+  created_at: string;
+};
+
+export type CourtExpense = {
+  id: string;
+  dossier_id: string;
+  description: string;
+  amount_mad: number;
+  expense_date: string;
+  is_billed_to_client: boolean;
 };
 
 export type KPIs = {

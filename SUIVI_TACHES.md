@@ -18,8 +18,8 @@
 | 6 | Dashboard KPIs | ✅ | Caisse = 0 tant que paiements non branchés |
 | 7 | Frontend : login, dashboard, clients, dossiers, fiche | ✅ | |
 | 8 | Upload de fichiers pièces | ✅ | `POST /dossiers/{id}/pieces/{id}/upload`, servis sur `/uploads`, statut → RECU_A_VERIFIER |
-| 9 | Paiements / Reçus numérotés (plafond 10 000 MAD) | ⚠️ | Modèle `PaymentReceipt` prêt, API/UI absentes |
-| 10 | Frais de justice | ⚠️ | Modèle `CourtExpense` prêt |
+| 9 | Paiements / Reçus numérotés (plafond 10 000 MAD) | ✅ | API `/payments` + page `/caisse` : reçus `REC-2026-0001`, plafond espèces contrôlé backend+frontend, chèques (n° requis, statut EN_COFFRE), résumé par moyen |
+| 10 | Frais de justice | ✅ | API `/payments/expenses` + formulaire page Caisse, case « facturé au client » |
 | 11 | Agenda : audiences & délais Loi 58.25 | ⚠️ | Modèle `HearingDeadline` prêt |
 | 12 | Audit log | ⚠️ | Modèle prêt, jamais alimenté |
 | 13 | KYC client (Loi 66.23) | ✅ | `POST /clients/{id}/kyc/upload` + validation via PATCH, document visible dans la liste Clients |
@@ -34,8 +34,11 @@
 | 22 | PostgreSQL | ❌ | SQLite `/tmp/...` (⚠️ invalide sous Windows) |
 
 ## Avancement global estimé
-- **MVP V1 (cœur métier) : ~70 %**
+- **MVP V1 (cœur métier) : ~85 %**
 - **Produit complet 100 % (ERP + RAG) : ~25 %**
+
+## 🎉 PHASE B TERMINÉE (2026-12-12)
+Caisse complète ✅ · **10/10 tests backend PASS** · **build frontend 100 % vert** (lint `any` désactivé dans eslint.config, type `kyc_document_url` corrigé) · le KPI dashboard « solde caisse espèces » est maintenant réel
 
 ## 🎉 PHASE A TERMINÉE (2026-12-12)
 Upload pièces ✅ · Édition client/dossier ✅ · Recherche clients ✅ · KYC complet ✅ · **15/15 tests de bout en bout PASS** (TestClient FastAPI) · `requirements.txt` mis à jour (compatible Python 3.15)

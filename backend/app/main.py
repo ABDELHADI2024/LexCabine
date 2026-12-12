@@ -5,7 +5,7 @@ from fastapi.staticfiles import StaticFiles
 from app.core.config import get_settings
 from app.db.base import Base
 from app.db.session import engine
-from app.api import auth, clients, dossiers, dashboard
+from app.api import auth, clients, dossiers, dashboard, payments
 
 settings = get_settings()
 
@@ -32,6 +32,7 @@ app.include_router(auth.router, prefix=f"{settings.API_V1_STR}/auth", tags=["Aut
 app.include_router(clients.router, prefix=f"{settings.API_V1_STR}/clients", tags=["Clients"])
 app.include_router(dossiers.router, prefix=f"{settings.API_V1_STR}/dossiers", tags=["Dossiers"])
 app.include_router(dashboard.router, prefix=f"{settings.API_V1_STR}/dashboard", tags=["Dashboard"])
+app.include_router(payments.router, prefix=f"{settings.API_V1_STR}/payments", tags=["Caisse"])
 
 
 UPLOAD_DIR = Path(__file__).resolve().parents[1] / "uploads"
