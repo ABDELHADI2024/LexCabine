@@ -113,7 +113,7 @@ Deux sources alimentent le système :
 ### Limites actuelles (assumées)
 
 - Les **images/scans** sont lus par **OCR local** (RapidOCR/ONNX, repli pytesseract) : PNG/JPG/WebP/BMP/TIFF, et PDF scannés sans texte via rendu PyMuPDF + OCR. ⚠️ Nécessite **Python ≤ 3.13** (roues onnxruntime absentes pour 3.15+) et le runtime Microsoft VC++ ; la qualité sur l'arabe manuscrit/photo floue reste variable — toujours vérifier les citations.
-- La recherche est **lexicale** (TF-IDF) : elle trouve les mots de la question. Une recherche **sémantique par embeddings** (comprendre « licenciement injustifié » ≈ « rupture abusive du contrat ») viendra en phase suivante.
+- La recherche est **sémantique par embeddings multilingues** (modèle `paraphrase-multilingual-MiniLM-L12-v2` via fastembed, 384 dimensions, stockés en base à l'indexation) : une question **en arabe** retrouve le passage pertinent **en français** et inversement. Repli automatique TF-IDF si le moteur d'embeddings est indisponible. ⚠️ Nécessite **Python ≤ 3.13** (onnxruntime) ; le modèle (~500 Mo) se télécharge au premier usage puis reste en cache local.
 - La **rédaction de plaidoirie** complète (FR/AR RTL) est la prochaine étape : elle utilisera les mêmes passages cités.
 
 ---

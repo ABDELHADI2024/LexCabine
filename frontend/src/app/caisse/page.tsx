@@ -12,15 +12,15 @@ export default function CaissePage() {
   const [dossiers, setDossiers] = useState<Dossier[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [expenses, setExpenses] = useState<CourtExpense[]>([]);
-  const [summary, setSummary] = useState<{ total_mad: number; especes_mad: number; par_moyen: Record<string, number> } | null>(null);
+  const [summary, setSummary] = useState<{ total_DH: number; especes_DH: number; par_moyen: Record<string, number> } | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
   const [form, setForm] = useState({
-    dossier_id: "", payment_method: "VIREMENT", amount_mad: "",
+    dossier_id: "", payment_method: "VIREMENT", amount_DH: "",
     account_destination: "CABINET", cheque_number: "", cheque_bank: "", cheque_due_date: "",
   });
-  const [expForm, setExpForm] = useState({ dossier_id: "", description: "", amount_mad: "", expense_date: "", is_billed_to_client: false });
+  const [expForm, setExpForm] = useState({ dossier_id: "", description: "", amount_DH: "", expense_date: "", is_billed_to_client: false });
 
   const load = () => {
     apiFetch("/dossiers/?limit=100").then(setDossiers).catch(console.error);
@@ -30,13 +30,13 @@ export default function CaissePage() {
   };
   useEffect(() => { load(); }, []);
 
-  const amount = parseFloat(form.amount_mad) || 0;
+  const amount = parseFloat(form.amount_DH) || 0;
   const cashExceeded = form.payment_method === "ESPECES" && amount > CASH_LIMIT;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
-    if (cashExceeded) { setError(`Plafond espèces dépassé : ${CASH_LIMIT.toLocaleString()} MAD maximum. Utilisez un virement ou un chèque.`); return; }
+    if (cashExceeded) { setError(`Plafond espèces dépassé : ${CASH_LIMIT.toLocaleString()} DH maximum. Utilisez un virement ou un chèque.`); return; }
     setLoading(true);
     try {
       await apiFetch("/payments/", {
@@ -44,14 +44,14 @@ export default function CaissePage() {
         body: JSON.stringify({
           dossier_id: form.dossier_id,
           payment_method: form.payment_method,
-          amount_mad: amount,
+          amount_DH: amount,
           account_destination: form.account_destination,
           cheque_number: form.payment_method === "CHEQUE" ? form.cheque_number : null,
           cheque_bank: form.payment_method === "CHEQUE" ? form.cheque_bank : null,
           cheque_due_date: form.cheque_due_date || null,
         }),
       });
-      setForm({ dossier_id: "", payment_method: "VIREMENT", amount_mad: "", account_destination: "CABINET", cheque_number: "", cheque_bank: "", cheque_due_date: "" });
+      setForm({ dossier_id: "", payment_method: "VIREMENT", amount_DH: "", account_destination: "CABINET", cheque_number: "", cheque_bank: "", cheque_due_date: "" });
       load();
     } catch (err: any) { setError(err.message); } finally { setLoading(false); }
   };
@@ -62,9 +62,9 @@ export default function CaissePage() {
     try {
       await apiFetch("/payments/expenses", {
         method: "POST",
-        body: JSON.stringify({ ...expForm, amount_mad: parseFloat(expForm.amount_mad) || 0 }),
+        body: JSON.stringify({ ...expForm, amount_DH: parseFloat(expForm.amount_DH) || 0 }),
       });
-      setExpForm({ dossier_id: "", description: "", amount_mad: "", expense_date: "", is_billed_to_client: false });
+      setExpForm({ dossier_id: "", description: "", amount_DH: "", expense_date: "", is_billed_to_client: false });
       load();
     } catch (err: any) { setError(err.message); }
   };
@@ -75,23 +75,23 @@ export default function CaissePage() {
     <AppShell>
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-slate-900">{t("caisse.title")}</h1>
-        <p className="text-slate-500 text-sm">Reçus numérotés, chèques & frais de justice — plafond espèces {CASH_LIMIT.toLocaleString()} MAD</p>
+        <p className="text-slate-500 text-sm">Reçus numérotés, chèques & frais de justice — plafond espèces {CASH_LIMIT.toLocaleString()} DH</p>
       </div>
 
       {summary && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
           <div className="bg-white rounded-xl border border-slate-200 p-5">
             <div className="text-xs text-slate-500">Total encaissé</div>
-            <div className="text-xl font-bold mt-1">{summary.total_mad.toLocaleString()} MAD</div>
+            <div className="text-xl font-bold mt-1">{summary.total_DH.toLocaleString()} DH</div>
           </div>
           <div className="bg-white rounded-xl border border-slate-200 p-5">
             <div className="text-xs text-slate-500">En espèces (caisse)</div>
-            <div className="text-xl font-bold mt-1">{summary.especes_mad.toLocaleString()} MAD</div>
+            <div className="text-xl font-bold mt-1">{summary.especes_DH.toLocaleString()} DH</div>
           </div>
           <div className="bg-white rounded-xl border border-slate-200 p-5">
             <div className="text-xs text-slate-500">Par moyen de paiement</div>
             <div className="text-sm mt-1 space-y-0.5">
-              {Object.entries(summary.par_moyen).map(([m, v]) => <div key={m}>{m} : <strong>{v.toLocaleString()} MAD</strong></div>)}
+              {Object.entries(summary.par_moyen).map(([m, v]) => <div key={m}>{m} : <strong>{v.toLocaleString()} DH</strong></div>)}
               {Object.keys(summary.par_moyen).length === 0 && <div className="text-slate-400">Aucun paiement</div>}
             </div>
           </div>
@@ -122,9 +122,9 @@ export default function CaissePage() {
                 </select>
               </div>
               <div>
-                <label className="text-xs font-medium text-slate-600">Montant (MAD) *</label>
-                <input type="number" min="0" step="0.01" value={form.amount_mad} onChange={(e) => setForm({ ...form, amount_mad: e.target.value })} className={`w-full border rounded-lg px-3 py-2 text-sm ${cashExceeded ? "border-red-400 bg-red-50" : ""}`} required />
-                {cashExceeded && <p className="text-xs text-red-600 mt-1">⚠️ Plafond espèces {CASH_LIMIT.toLocaleString()} MAD dépassé</p>}
+                <label className="text-xs font-medium text-slate-600">Montant (DH) *</label>
+                <input type="number" min="0" step="0.01" value={form.amount_DH} onChange={(e) => setForm({ ...form, amount_DH: e.target.value })} className={`w-full border rounded-lg px-3 py-2 text-sm ${cashExceeded ? "border-red-400 bg-red-50" : ""}`} required />
+                {cashExceeded && <p className="text-xs text-red-600 mt-1">⚠️ Plafond espèces {CASH_LIMIT.toLocaleString()} DH dépassé</p>}
               </div>
             </div>
             {form.payment_method === "CHEQUE" && (
@@ -159,7 +159,7 @@ export default function CaissePage() {
             </div>
             <div><label className="text-xs font-medium text-slate-600">Description *</label><input value={expForm.description} onChange={(e) => setExpForm({ ...expForm, description: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" placeholder="Ex: Frais de greffe, expertise..." required /></div>
             <div className="grid grid-cols-2 gap-3">
-              <div><label className="text-xs font-medium text-slate-600">Montant (MAD) *</label><input type="number" min="0" step="0.01" value={expForm.amount_mad} onChange={(e) => setExpForm({ ...expForm, amount_mad: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" required /></div>
+              <div><label className="text-xs font-medium text-slate-600">Montant (DH) *</label><input type="number" min="0" step="0.01" value={expForm.amount_DH} onChange={(e) => setExpForm({ ...expForm, amount_DH: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" required /></div>
               <div><label className="text-xs font-medium text-slate-600">Date *</label><input type="date" value={expForm.expense_date} onChange={(e) => setExpForm({ ...expForm, expense_date: e.target.value })} className="w-full border rounded-lg px-3 py-2 text-sm" required /></div>
             </div>
             <label className="flex items-center gap-2 text-sm text-slate-600">
@@ -192,7 +192,7 @@ export default function CaissePage() {
                 <td className="px-5 py-3 font-mono text-xs">{p.receipt_number}</td>
                 <td className="px-5 py-3 text-xs">{dossierRef(p.dossier_id)}</td>
                 <td className="px-5 py-3 text-xs">{p.payment_method}{p.cheque_number ? ` N° ${p.cheque_number}` : ""}{p.cheque_status ? ` (${p.cheque_status})` : ""}</td>
-                <td className="px-5 py-3 font-medium">{Number(p.amount_mad).toLocaleString()} MAD</td>
+                <td className="px-5 py-3 font-medium">{Number(p.amount_DH).toLocaleString()} DH</td>
                 <td className="px-5 py-3 text-xs">{p.account_destination}</td>
                 <td className="px-5 py-3 text-xs">{new Date(p.created_at).toLocaleDateString()}</td>
               </tr>
@@ -219,7 +219,7 @@ export default function CaissePage() {
               <tr key={x.id} className="border-t border-slate-100 hover:bg-slate-50">
                 <td className="px-5 py-3">{x.description}</td>
                 <td className="px-5 py-3 text-xs">{dossierRef(x.dossier_id)}</td>
-                <td className="px-5 py-3 font-medium">{Number(x.amount_mad).toLocaleString()} MAD</td>
+                <td className="px-5 py-3 font-medium">{Number(x.amount_DH).toLocaleString()} DH</td>
                 <td className="px-5 py-3 text-xs">{x.is_billed_to_client ? "Oui" : "Non"}</td>
               </tr>
             ))}
@@ -229,5 +229,6 @@ export default function CaissePage() {
     </AppShell>
   );
 }
+
 
 

@@ -22,9 +22,9 @@ export default function DossiersPage() {
     client_quality: "Salarié",
     adverse_name: "",
     incident_date: new Date().toISOString().slice(0, 10),
-    claim_amount_mad: 0,
+    claim_amount_DH: 0,
     facts_summary: "",
-    agreed_fees_mad: 0,
+    agreed_fees_DH: 0,
   });
 
   const load = () => {
@@ -213,5 +213,6 @@ export default function DossiersPage() {
     </AppShell>
   );
 }
+
 
 

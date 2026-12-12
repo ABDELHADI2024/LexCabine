@@ -16,6 +16,7 @@ class DocumentChunk(Base):
     chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     page_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    embedding: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON liste de floats
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
 
     dossier = relationship("Dossier")
@@ -31,4 +32,5 @@ class LawChunk(Base):
     chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
     content: Mapped[str] = mapped_column(Text, nullable=False)
     page_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    embedding: Mapped[str | None] = mapped_column(Text, nullable=True)  # JSON liste de floats
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)

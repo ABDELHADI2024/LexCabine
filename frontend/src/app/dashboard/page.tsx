@@ -20,7 +20,7 @@ export default function DashboardPage() {
     { label: t("dashboard.active"), value: kpis?.dossiers_actifs ?? "—", color: "bg-blue-50 text-blue-800" },
     { label: t("dashboard.incomplete"), value: kpis?.dossiers_incomplets ?? "—", color: "bg-amber-50 text-amber-800" },
     { label: t("dashboard.clients"), value: kpis?.clients_total ?? "—", color: "bg-emerald-50 text-emerald-800" },
-    { label: t("dashboard.cash"), value: kpis ? `${kpis.solde_caisse_especes.toLocaleString("fr-MA")} MAD` : "—", color: "bg-slate-100 text-slate-800" },
+    { label: t("dashboard.cash"), value: kpis ? `${kpis.solde_caisse_especes.toLocaleString("fr-MA")} DH` : "—", color: "bg-slate-100 text-slate-800" },
   ];
 
   return (
@@ -96,3 +96,4 @@ export default function DashboardPage() {
     </AppShell>
   );
 }
+

@@ -5,6 +5,7 @@
    Si OPENAI_API_KEY est définie dans l'environnement, les passages sont envoyés au LLM pour une réponse rédigée.
 """
 import io
+import json
 import math
 import os
 import re
@@ -31,8 +32,50 @@ STOPWORDS = set("""le la les de des du un une et est à au aux en sur pour par q
 
 
 def tokenize(text: str) -> list[str]:
-    words = re.findall(r"[a-zàâäéèêëîïôöùûüç0-9]+", text.lower())
+    words = re.findall(r"[a-zàâäéèêëîïôöùûüç0-9\u0600-\u06FF]+", text.lower())
     return [w for w in words if len(w) > 2 and w not in STOPWORDS]
+
+
+# --- Embeddings sémantiques multilingues (FR/AR), repli TF-IDF si indisponible ---
+EMBED_MODEL = os.environ.get("EMBED_MODEL", "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+_EMBED_ENGINE = None
+
+
+def embed_texts(texts: list[str]) -> list[list[float] | None]:
+    global _EMBED_ENGINE
+    try:
+        if _EMBED_ENGINE is None:
+            from fastembed import TextEmbedding
+            _EMBED_ENGINE = TextEmbedding(model_name=EMBED_MODEL)
+        return [[round(float(x), 6) for x in vec] for vec in _EMBED_ENGINE.embed(texts)]
+    except Exception as e:
+        if os.environ.get("EMBED_DEBUG"):
+            print("EMBED ERROR:", repr(e))
+        return [None] * len(texts)
+
+
+def semantic_top(chunks, question: str, top_k: int):
+    """Retourne [(score, chunk)] par cosinus d'embeddings, ou None si pas d'embeddings."""
+    with_emb = [ch for ch in chunks if getattr(ch, "embedding", None)]
+    if not with_emb:
+        return None
+    q_vec = embed_texts([question])[0]
+    if q_vec is None:
+        return None
+    q_norm = math.sqrt(sum(x * x for x in q_vec)) or 1.0
+    scored = []
+    for ch in with_emb:
+        try:
+            vec = json.loads(ch.embedding)
+        except Exception:
+            continue
+        dot = sum(a * b for a, b in zip(q_vec, vec))
+        norm = math.sqrt(sum(x * x for x in vec)) or 1.0
+        scored.append((dot / (q_norm * norm), ch))
+    if not scored:
+        return None
+    scored.sort(key=lambda x: x[0], reverse=True)
+    return scored[:top_k]
 
 
 _OCR_ENGINE = None
@@ -131,6 +174,19 @@ def chunk_text(text: str, size: int = CHUNK_SIZE) -> list[str]:
     return chunks
 
 
+def embed_chunk_rows(rows) -> int:
+    rows = [r for r in rows if not getattr(r, "embedding", None)]
+    if not rows:
+        return 0
+    vecs = embed_texts([r.content for r in rows])
+    n = 0
+    for r, v in zip(rows, vecs):
+        if v is not None:
+            r.embedding = json.dumps(v)
+            n += 1
+    return n
+
+
 @router.post("/dossiers/{dossier_id}/ingest")
 def ingest_dossier(dossier_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     dossier = db.query(Dossier).filter(Dossier.id == dossier_id).first()
@@ -161,6 +217,8 @@ def ingest_dossier(dossier_id: str, db: Session = Depends(get_db), current_user:
         if count:
             ingested.append({"piece_id": piece.id, "title": piece.title_fr, "chunks": count})
             total_chunks += count
+    db.flush()
+    embed_chunk_rows(db.query(DocumentChunk).filter(DocumentChunk.dossier_id == dossier_id).all())
     db.commit()
     return {"dossier_id": dossier_id, "pieces_ingerées": ingested, "total_chunks": total_chunks}
 
@@ -174,6 +232,9 @@ def search_chunks(db: Session, dossier_id: str, question: str, top_k: int):
     chunks = db.query(DocumentChunk).filter(DocumentChunk.dossier_id == dossier_id).all()
     if not chunks:
         return [], []
+    sem = semantic_top(chunks, question, top_k)
+    if sem is not None:
+        return sem, chunks
     q_tokens = Counter(tokenize(question))
     if not q_tokens:
         return [], list(chunks[:top_k])
@@ -303,6 +364,9 @@ def search_law_chunks(db: Session, question: str, top_k: int):
     chunks = db.query(LawChunk).all()
     if not chunks:
         return []
+    sem = semantic_top(chunks, question, top_k)
+    if sem is not None:
+        return sem
     q_tokens = Counter(tokenize(question))
     if not q_tokens:
         return []
@@ -336,6 +400,8 @@ def ingest_law_path(db: Session, path: Path, title: str, source_url: str | None)
             db.add(LawChunk(law_title=title, source_url=source_url, chunk_index=count,
                             content=chunk, page_number=page))
             count += 1
+    db.flush()
+    embed_chunk_rows(db.query(LawChunk).filter(LawChunk.law_title == title).all())
     db.commit()
     return count
 
