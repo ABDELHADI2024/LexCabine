@@ -1,0 +1,47 @@
+# LexCabine — Suivi des tâches et avancement
+
+> Dernière mise à jour : 2026-12-12
+> Règles du projet : ❌ Pas de Docker · ❌ Pas de durcissement sécurité pour l'instant · ✅ Push GitHub après chaque opération + suppression locale
+
+## Légende
+- ✅ Terminé · 🟡 En cours · ⚠️ Modèle prêt, API/UI manquantes · ❌ Non commencé
+
+## État actuel (V1)
+
+| # | Tâche | État | Détail |
+|---|-------|------|--------|
+| 1 | Auth JWT (register/login/me) | ✅ | Basique, sans rôles appliqués (volontaire pour l'instant) |
+| 2 | Clients + détection conflit CIN/ICE | ✅ | `POST /clients/check-conflict` |
+| 3 | Dossiers + référence auto `DOS-2026-001` | ✅ | |
+| 4 | Checklist pièces auto par matière (FR/AR) | ✅ | TRAVAIL, COMMERCIAL, DEFAULT |
+| 5 | Validation pièce + % préparation | ✅ | Irréversible pour l'instant |
+| 6 | Dashboard KPIs | ✅ | Caisse = 0 tant que paiements non branchés |
+| 7 | Frontend : login, dashboard, clients, dossiers, fiche | ✅ | |
+| 8 | Upload de fichiers pièces | ❌ | `file_url` en base, aucun téléversement |
+| 9 | Paiements / Reçus numérotés (plafond 10 000 MAD) | ⚠️ | Modèle `PaymentReceipt` prêt, API/UI absentes |
+| 10 | Frais de justice | ⚠️ | Modèle `CourtExpense` prêt |
+| 11 | Agenda : audiences & délais Loi 58.25 | ⚠️ | Modèle `HearingDeadline` prêt |
+| 12 | Audit log | ⚠️ | Modèle prêt, jamais alimenté |
+| 13 | KYC client (Loi 66.23) | ❌ | Champs présents, aucun flux |
+| 14 | Recherche globale Ctrl+K | ❌ | Décoratif dans le header |
+| 15 | Édition/suppression client/dossier | ❌ | Create + List + Get seulement |
+| 16 | Atelier de plaidoirie RTL | ❌ | Champ `pleading_completion_pct` inerte |
+| 17 | Portail client | ❌ | Rôle `CLIENT_PORTAIL` prévu seulement |
+| 18 | Intégration Mahakim | ❌ | `rg_number` manuel |
+| 19 | RAG (recherche documentaire IA) | ❌ | Futur |
+| 20 | Migrations Alembic | ❌ | `create_all()` pour l'instant |
+| 21 | Tests automatisés | ❌ | Aucun |
+| 22 | PostgreSQL | ❌ | SQLite `/tmp/...` (⚠️ invalide sous Windows) |
+
+## Avancement global estimé
+- **MVP V1 (cœur métier) : ~60 %**
+- **Produit complet 100 % (ERP + RAG) : ~25 %**
+
+## Prochaines étapes proposées
+1. 🟡 Corrections rapides : chemin SQLite compatible Windows (`sqlite:///./cabinet.db`), `.gitignore`, `.env.example`
+2. 📎 Upload pièces + KYC
+3. 💰 API Caisse (reçus, chèques, plafond espèces) — modèle prêt
+4. 📅 Agenda + calcul délais 58.25 — modèle prêt
+5. ✏️ Édition dossiers/clients + recherche
+6. 🧪 Tests pytest de base
+7. 🤖 Phase RAG : ingestion docs dossier → embeddings → recherche citée → génération plaidoirie assistée (RTL FR/AR)

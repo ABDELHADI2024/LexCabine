@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     API_V1_STR: str = "/api/v1"
     
     # Database - SQLite for local MVP, switch to PostgreSQL later
-    DATABASE_URL: str = "sqlite:////tmp/cabinet_v1.db"
+    DATABASE_URL: str = "sqlite:///./cabinet_v1.db"
     
     # Security
     SECRET_KEY: str = "change-this-secret-key-in-production-lexcabinet-maroc-2026"
