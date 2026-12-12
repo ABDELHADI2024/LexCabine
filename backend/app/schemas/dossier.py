@@ -26,6 +26,25 @@ class DossierCreate(DossierBase):
     assigned_lawyer_id: Optional[str] = None
 
 
+class DossierUpdate(BaseModel):
+    title: Optional[str] = None
+    branch: Optional[str] = None
+    sub_category: Optional[str] = None
+    client_position: Optional[str] = Field(None, pattern="^(DEMANDEUR|DEFENDEUR)$")
+    client_quality: Optional[str] = None
+    adverse_name: Optional[str] = None
+    adverse_cin_ice: Optional[str] = None
+    adverse_lawyer: Optional[str] = None
+    jurisdiction: Optional[str] = None
+    rg_number: Optional[str] = None
+    incident_date: Optional[date] = None
+    claim_amount_mad: Optional[float] = None
+    facts_summary: Optional[str] = None
+    agreed_fees_mad: Optional[float] = None
+    status: Optional[str] = None
+    assigned_lawyer_id: Optional[str] = None
+
+
 class DossierOut(DossierBase):
     id: str
     reference: str

@@ -1,11 +1,16 @@
-from fastapi import APIRouter, Depends, HTTPException
+import re
+import shutil
+from pathlib import Path
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
 from sqlalchemy.orm import Session
 from datetime import datetime
 from app.db.session import get_db
 from app.models.user import User
 from app.models.dossier import Dossier, DossierPiece
 from app.models.client import Client
-from app.schemas.dossier import DossierCreate, DossierOut, DossierPieceOut
+from app.schemas.dossier import DossierCreate, DossierOut, DossierPieceOut, DossierUpdate
+
+UPLOAD_ROOT = Path(__file__).resolve().parents[2] / "uploads"
 from app.api.auth import get_current_user
 
 router = APIRouter()
@@ -78,6 +83,38 @@ def list_dossiers(skip: int = 0, limit: int = 50, status: str | None = None, db:
     if status:
         q = q.filter(Dossier.status == status)
     return q.order_by(Dossier.created_at.desc()).offset(skip).limit(limit).all()
+
+
+@router.patch("/{dossier_id}", response_model=DossierOut)
+def update_dossier(dossier_id: str, dossier_in: DossierUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    dossier = db.query(Dossier).filter(Dossier.id == dossier_id).first()
+    if not dossier:
+        raise HTTPException(status_code=404, detail="Dossier introuvable")
+    for k, v in dossier_in.model_dump(exclude_unset=True).items():
+        setattr(dossier, k, v)
+    dossier.updated_at = datetime.utcnow()
+    db.commit()
+    db.refresh(dossier)
+    return dossier
+
+
+@router.post("/{dossier_id}/pieces/{piece_id}/upload", response_model=DossierPieceOut)
+async def upload_piece(dossier_id: str, piece_id: str, file: UploadFile = File(...), db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    piece = db.query(DossierPiece).filter(DossierPiece.id == piece_id, DossierPiece.dossier_id == dossier_id).first()
+    if not piece:
+        raise HTTPException(status_code=404, detail="Piece introuvable")
+    safe_name = re.sub(r"[^A-Za-z0-9._-]", "_", file.filename or "piece")
+    dest_dir = UPLOAD_ROOT / dossier_id
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    dest = dest_dir / f"{piece_id}_{safe_name}"
+    with dest.open("wb") as out:
+        shutil.copyfileobj(file.file, out)
+    piece.file_url = f"/uploads/{dossier_id}/{dest.name}"
+    piece.status = "RECU_A_VERIFIER"
+    piece.uploaded_at = datetime.utcnow()
+    db.commit()
+    db.refresh(piece)
+    return piece
 
 
 @router.get("/{dossier_id}", response_model=DossierOut)

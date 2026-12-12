@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, uploadPiece, API_ORIGIN } from "@/lib/api";
 import type { Dossier, DossierPiece } from "@/types";
 import Link from "next/link";
 
@@ -12,6 +12,22 @@ export default function DossierDetailPage() {
   const [dossier, setDossier] = useState<Dossier | null>(null);
   const [pieces, setPieces] = useState<DossierPiece[]>([]);
   const [loading, setLoading] = useState(true);
+  const [showEdit, setShowEdit] = useState(false);
+  const [editForm, setEditForm] = useState({ title: "", status: "", jurisdiction: "", rg_number: "", adverse_name: "", facts_summary: "" });
+
+  const uploadHandler = async (pieceId: string, file?: File) => {
+    if (!file) return;
+    try { await uploadPiece(id, pieceId, file); await load(); }
+    catch (e: any) { alert(e.message); }
+  };
+
+  const saveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    try {
+      await apiFetch(`/dossiers/${id}`, { method: "PATCH", body: JSON.stringify(editForm) });
+      setShowEdit(false); await load();
+    } catch (err: any) { alert(err.message); }
+  };
 
   const load = async () => {
     try {
@@ -70,6 +86,22 @@ export default function DossierDetailPage() {
           <div>
             <div className="text-sm font-mono text-slate-500">{dossier.reference}</div>
             <h1 className="text-xl font-bold text-slate-900 mt-1">{dossier.title}</h1>
+            <button className="mt-2 text-xs bg-slate-100 px-3 py-1.5 rounded-lg" onClick={() => { setEditForm({ title: dossier.title, status: dossier.status, jurisdiction: dossier.jurisdiction || "", rg_number: dossier.rg_number || "", adverse_name: dossier.adverse_name, facts_summary: dossier.facts_summary }); setShowEdit(!showEdit); }}>Modifier le dossier</button>
+            {showEdit && (
+              <form onSubmit={saveEdit} className="mt-3 space-y-2 max-w-xl">
+                <input className="w-full border rounded-lg px-3 py-2 text-sm" value={editForm.title} onChange={(e) => setEditForm({ ...editForm, title: e.target.value })} required />
+                <div className="grid grid-cols-2 gap-2">
+                  <select className="border rounded-lg px-3 py-2 text-sm" value={editForm.status} onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}>
+                    {["OUVERT", "EN_COURS", "MISE_EN_ETAT", "CLOTURE", "ARCHIVE"].map((s) => <option key={s} value={s}>{s}</option>)}
+                  </select>
+                  <input className="border rounded-lg px-3 py-2 text-sm" placeholder="Juridiction" value={editForm.jurisdiction} onChange={(e) => setEditForm({ ...editForm, jurisdiction: e.target.value })} />
+                  <input className="border rounded-lg px-3 py-2 text-sm" placeholder="N° RG" value={editForm.rg_number} onChange={(e) => setEditForm({ ...editForm, rg_number: e.target.value })} />
+                  <input className="border rounded-lg px-3 py-2 text-sm" placeholder="Partie adverse" value={editForm.adverse_name} onChange={(e) => setEditForm({ ...editForm, adverse_name: e.target.value })} />
+                </div>
+                <textarea className="w-full border rounded-lg px-3 py-2 text-sm" rows={3} value={editForm.facts_summary} onChange={(e) => setEditForm({ ...editForm, facts_summary: e.target.value })} />
+                <button className="bg-[#1e3a5f] text-white px-4 py-2 rounded-lg text-sm">Enregistrer</button>
+              </form>
+            )}
             <div className="flex flex-wrap gap-2 mt-3 text-xs">
               <span className="px-2 py-1 bg-slate-100 rounded">{dossier.branch}</span>
               <span className="px-2 py-1 bg-blue-50 text-blue-800 rounded">{dossier.client_position}</span>
@@ -132,6 +164,8 @@ export default function DossierDetailPage() {
                 <div>
                   <div className="text-sm font-medium text-slate-800">{p.title_fr}</div>
                   <div className="text-xs text-slate-400" dir="rtl">{p.title_ar}</div>
+                  {p.file_url && <a href={`${API_ORIGIN}${p.file_url}`} target="_blank" rel="noreferrer" className="text-xs text-blue-700 underline">📎 Voir le fichier</a>}
+                  <label className="text-xs text-[#1e3a5f] underline cursor-pointer">📎 Téléverser<input type="file" className="hidden" onChange={(e) => uploadHandler(p.id, e.target.files?.[0])} /></label>
                 </div>
               </div>
               <div className="flex items-center gap-2">

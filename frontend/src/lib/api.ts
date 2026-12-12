@@ -1,4 +1,11 @@
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api/v1";
+export const API_ORIGIN = API_URL.replace(/\/api\/v1\/?$/, "");
+
+export async function uploadPiece(dossierId: string, pieceId: string, file: File) {
+  const form = new FormData();
+  form.append("file", file);
+  return apiFetch(`/dossiers/${dossierId}/pieces/${pieceId}/upload`, { method: "POST", body: form });
+}
 
 export function getToken(): string | null {
   if (typeof window === "undefined") return null;

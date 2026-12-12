@@ -17,14 +17,14 @@
 | 5 | Validation pièce + % préparation | ✅ | Irréversible pour l'instant |
 | 6 | Dashboard KPIs | ✅ | Caisse = 0 tant que paiements non branchés |
 | 7 | Frontend : login, dashboard, clients, dossiers, fiche | ✅ | |
-| 8 | Upload de fichiers pièces | ❌ | `file_url` en base, aucun téléversement |
+| 8 | Upload de fichiers pièces | ✅ | `POST /dossiers/{id}/pieces/{id}/upload`, servis sur `/uploads`, statut → RECU_A_VERIFIER |
 | 9 | Paiements / Reçus numérotés (plafond 10 000 MAD) | ⚠️ | Modèle `PaymentReceipt` prêt, API/UI absentes |
 | 10 | Frais de justice | ⚠️ | Modèle `CourtExpense` prêt |
 | 11 | Agenda : audiences & délais Loi 58.25 | ⚠️ | Modèle `HearingDeadline` prêt |
 | 12 | Audit log | ⚠️ | Modèle prêt, jamais alimenté |
 | 13 | KYC client (Loi 66.23) | ❌ | Champs présents, aucun flux |
 | 14 | Recherche globale Ctrl+K | ❌ | Décoratif dans le header |
-| 15 | Édition/suppression client/dossier | ❌ | Create + List + Get seulement |
+| 15 | Édition client/dossier + recherche clients | ✅ | `PATCH /clients/{id}`, `PATCH /dossiers/{id}`, recherche instantanée |
 | 16 | Atelier de plaidoirie RTL | ❌ | Champ `pleading_completion_pct` inerte |
 | 17 | Portail client | ❌ | Rôle `CLIENT_PORTAIL` prévu seulement |
 | 18 | Intégration Mahakim | ❌ | `rg_number` manuel |
@@ -34,7 +34,7 @@
 | 22 | PostgreSQL | ❌ | SQLite `/tmp/...` (⚠️ invalide sous Windows) |
 
 ## Avancement global estimé
-- **MVP V1 (cœur métier) : ~60 %**
+- **MVP V1 (cœur métier) : ~70 %**
 - **Produit complet 100 % (ERP + RAG) : ~25 %**
 
 ## Prochaines étapes proposées

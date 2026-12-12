@@ -4,7 +4,7 @@ from app.db.session import get_db
 from app.models.user import User
 from app.models.client import Client
 from app.models.dossier import Dossier
-from app.schemas.client import ClientCreate, ClientOut, ConflictCheckResult
+from app.schemas.client import ClientCreate, ClientOut, ClientUpdate, ConflictCheckResult
 from app.api.auth import get_current_user
 
 router = APIRouter()
@@ -52,6 +52,23 @@ def create_client(client_in: ClientCreate, db: Session = Depends(get_db), curren
 @router.get("/", response_model=list[ClientOut])
 def list_clients(skip: int = 0, limit: int = 50, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     return db.query(Client).offset(skip).limit(limit).all()
+
+
+@router.patch("/{client_id}", response_model=ClientOut)
+def update_client(client_id: str, client_in: ClientUpdate, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    client = db.query(Client).filter(Client.id == client_id).first()
+    if not client:
+        raise HTTPException(status_code=404, detail="Client introuvable")
+    data = client_in.model_dump(exclude_unset=True)
+    if "cin_or_ice" in data and data["cin_or_ice"] != client.cin_or_ice:
+        existing = db.query(Client).filter(Client.cin_or_ice == data["cin_or_ice"]).first()
+        if existing:
+            raise HTTPException(status_code=400, detail="Un client avec ce CIN/ICE existe deja")
+    for k, v in data.items():
+        setattr(client, k, v)
+    db.commit()
+    db.refresh(client)
+    return client
 
 
 @router.get("/{client_id}", response_model=ClientOut)

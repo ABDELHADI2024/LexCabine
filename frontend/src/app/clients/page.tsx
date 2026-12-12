@@ -15,6 +15,8 @@ export default function ClientsPage() {
     email: "",
     address: "",
   });
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
   const [conflictMsg, setConflictMsg] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -25,7 +27,7 @@ export default function ClientsPage() {
   const checkConflict = async () => {
     if (!form.cin_or_ice) return;
     try {
-      const res = await apiFetch(`/clients/check-conflict?cin_or_ice=${encodeURIComponent(form.cin_or_ice)}`);
+      const res = await apiFetch(`/clients/check-conflict?cin_or_ice=${encodeURIComponent(form.cin_or_ice)}`, { method: "POST" });
       setConflictMsg(res.has_conflict ? `⚠️ ${res.message}` : `✅ ${res.message}`);
     } catch (e: any) {
       setConflictMsg(e.message);
@@ -37,7 +39,12 @@ export default function ClientsPage() {
     setError("");
     setLoading(true);
     try {
-      await apiFetch("/clients/", { method: "POST", body: JSON.stringify(form) });
+      if (editingId) {
+        await apiFetch(`/clients/${editingId}`, { method: "PATCH", body: JSON.stringify(form) });
+      } else {
+        await apiFetch("/clients/", { method: "POST", body: JSON.stringify(form) });
+      }
+      setEditingId(null);
       setShowForm(false);
       setForm({ client_type: "PARTICULIER", full_name: "", cin_or_ice: "", phone_whatsapp: "", email: "", address: "" });
       setConflictMsg("");
@@ -56,8 +63,9 @@ export default function ClientsPage() {
           <h1 className="text-2xl font-bold text-slate-900">Clients & KYC</h1>
           <p className="text-slate-500 text-sm">Gestion des clients et détection de conflits</p>
         </div>
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher (nom, CIN/ICE, WhatsApp)..." className="border rounded-lg px-3 py-2 text-sm w-72" />
         <button
-          onClick={() => setShowForm(true)}
+          onClick={() => { setEditingId(null); setShowForm(true); }}
           className="bg-[#1e3a5f] hover:bg-[#2d4a6f] text-white px-4 py-2 rounded-lg text-sm font-medium"
         >
           + Nouveau client
@@ -67,7 +75,7 @@ export default function ClientsPage() {
       {showForm && (
         <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-xl shadow-xl w-full max-w-lg p-6">
-            <h2 className="text-lg font-bold mb-4">Nouveau client</h2>
+            <h2 className="text-lg font-bold mb-4">{editingId ? "Modifier le client" : "Nouveau client"}</h2>
             {error && <div className="bg-red-50 text-red-700 text-sm p-3 rounded mb-3">{error}</div>}
             <form onSubmit={submit} className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
@@ -150,7 +158,8 @@ export default function ClientsPage() {
               <th className="text-left px-5 py-3 font-medium">Type</th>
               <th className="text-left px-5 py-3 font-medium">CIN / ICE</th>
               <th className="text-left px-5 py-3 font-medium">WhatsApp</th>
-              <th className="text-left px-5 py-3 font-medium">KYC</th>
+              <th className="text-left px-5 py-3 font-medium">Actions</th>
+            <th className="text-left px-5 py-3 font-medium">KYC</th>
             </tr>
           </thead>
           <tbody>
@@ -161,7 +170,7 @@ export default function ClientsPage() {
                 </td>
               </tr>
             ) : (
-              clients.map((c) => (
+              clients.filter((c) => !search || `${c.full_name} ${c.cin_or_ice} ${c.phone_whatsapp}`.toLowerCase().includes(search.toLowerCase())).map((c) => (
                 <tr key={c.id} className="border-t border-slate-100 hover:bg-slate-50">
                   <td className="px-5 py-3 font-medium">{c.full_name}</td>
                   <td className="px-5 py-3">
@@ -169,6 +178,7 @@ export default function ClientsPage() {
                   </td>
                   <td className="px-5 py-3 font-mono text-xs">{c.cin_or_ice}</td>
                   <td className="px-5 py-3">{c.phone_whatsapp}</td>
+                  <td className="px-5 py-3"><button className="text-xs bg-slate-100 px-2 py-1 rounded-lg" onClick={() => { setEditingId(c.id); setForm({ client_type: c.client_type, full_name: c.full_name, cin_or_ice: c.cin_or_ice, phone_whatsapp: c.phone_whatsapp, email: c.email || "", address: c.address || "" }); setShowForm(true); }}>Modifier</button></td>
                   <td className="px-5 py-3">
                     {c.kyc_verified ? (
                       <span className="text-emerald-600 text-xs">✓ Vérifié</span>

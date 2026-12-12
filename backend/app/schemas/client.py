@@ -16,6 +16,17 @@ class ClientCreate(ClientBase):
     pass
 
 
+class ClientUpdate(BaseModel):
+    client_type: Optional[str] = Field(None, pattern="^(PARTICULIER|ENTREPRISE)$")
+    full_name: Optional[str] = None
+    cin_or_ice: Optional[str] = None
+    phone_whatsapp: Optional[str] = None
+    email: Optional[str] = None
+    address: Optional[str] = None
+    kyc_verified: Optional[bool] = None
+    kyc_document_url: Optional[str] = None
+
+
 class ClientOut(ClientBase):
     id: str
     kyc_verified: bool
