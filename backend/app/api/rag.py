@@ -13,14 +13,14 @@ from collections import Counter
 from pathlib import Path
 from xml.etree import ElementTree
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.models.user import User
 from app.models.dossier import Dossier, DossierPiece
-from app.models.document import DocumentChunk
+from app.models.document import DocumentChunk, LawChunk
 from app.api.auth import get_current_user
 
 router = APIRouter()
@@ -163,9 +163,13 @@ def ask_dossier(dossier_id: str, req: AskRequest, db: Session = Depends(get_db),
                 "citations": [], "mode": "extractif"}
 
     citations = [
-        {"piece_title": ch.piece_title, "page": ch.page_number, "extrait": ch.content[:400]}
+        {"piece_title": ch.piece_title, "page": ch.page_number, "extrait": ch.content[:400], "source": "dossier"}
         for _, ch in top
     ]
+    law_top = search_law_chunks(db, req.question, 3)
+    for _, ch in law_top:
+        citations.append({"piece_title": ch.law_title, "page": ch.page_number,
+                            "extrait": ch.content[:400], "source": "loi"})
     api_key = os.environ.get("OPENAI_API_KEY")
     if api_key:
         try:
@@ -173,6 +177,10 @@ def ask_dossier(dossier_id: str, req: AskRequest, db: Session = Depends(get_db),
             context = "\n\n".join(
                 f"[{ch.piece_title}, page {ch.page_number}]\n{ch.content}" for _, ch in top
             )
+            if law_top:
+                context += "\n\nTextes de loi pertinents :\n" + "\n\n".join(
+                    f"[{ch.law_title}, page {ch.page_number}]\n{ch.content}" for _, ch in law_top
+                )
             r = httpx.post(
                 "https://api.openai.com/v1/chat/completions",
                 headers={"Authorization": f"Bearer {api_key}"},
@@ -194,6 +202,10 @@ def ask_dossier(dossier_id: str, req: AskRequest, db: Session = Depends(get_db),
     for _, ch in top:
         parts.append(f"• {ch.content.strip()[:500]}")
     answer = "Passages les plus pertinents dans vos documents :\n\n" + "\n\n".join(parts)
+    if law_top:
+        answer += "\n\nTextes de loi pertinents (bibliothèque) :\n\n" + "\n\n".join(
+            f"• [{ch.law_title}, page {ch.page_number}] {ch.content.strip()[:400]}" for _, ch in law_top
+        )
     return {"answer": answer, "citations": citations, "mode": "extractif"}
 
 
@@ -218,3 +230,139 @@ def dossier_summary(dossier_id: str, db: Session = Depends(get_db), current_user
         + "\n\n".join(parts)
     )
     return {"summary": summary, "mode": "extractif", "pieces": len(seen)}
+
+
+# ---------------------------------------------------------------- Bibliothèque juridique (lois & textes officiels)
+
+OFFICIAL_LAWS = [
+    {
+        "title": "Code de procédure civile (version consolidée FR, 2 février 2023)",
+        "url": "https://adala.justice.gov.ma/api/uploads/2024/02/28/Code%20de%20proc%C3%A9dure%20civile-1709129409071.pdf",
+        "note": "Ancien CPC 1974 consolidé. Le nouveau CPC loi 58.25 (BO 7485 du 23/02/2026) entre en vigueur 6 mois après publication : déposer son PDF officiel (Adala, arabe) pour remplacer cette version.",
+    },
+    {
+        "title": "Code du travail — Loi 65-99 (version consolidée FR, 26 octobre 2011)",
+        "url": "https://adala.justice.gov.ma/api/uploads/2024/04/30/code%20du%20travail-1714463246806.pdf",
+        "note": "Version FR consolidée 2011 (Adala). Le texte arabe officiel fait foi et intègre les modifications postérieures.",
+    },
+]
+
+LAW_ROOT = UPLOAD_ROOT / "laws"
+
+
+def search_law_chunks(db: Session, question: str, top_k: int):
+    chunks = db.query(LawChunk).all()
+    if not chunks:
+        return []
+    q_tokens = Counter(tokenize(question))
+    if not q_tokens:
+        return []
+    docs_tokens = [Counter(tokenize(ch.content)) for ch in chunks]
+    df = Counter()
+    for dt in docs_tokens:
+        for tok in dt:
+            df[tok] += 1
+    n = len(chunks)
+
+    def idf(tok):
+        return math.log((n + 1) / (df.get(tok, 0) + 1)) + 1
+
+    scored = []
+    for ch, dt in zip(chunks, docs_tokens):
+        score = 0.0
+        for tok, qf in q_tokens.items():
+            if tok in dt:
+                score += qf * (dt[tok] / max(len(dt), 1)) * idf(tok)
+        scored.append((score, ch))
+    scored.sort(key=lambda x: x[0], reverse=True)
+    return [(s, ch) for s, ch in scored[:top_k] if s > 0]
+
+
+def ingest_law_path(db: Session, path: Path, title: str, source_url: str | None) -> int:
+    db.query(LawChunk).filter(LawChunk.law_title == title).delete()
+    db.flush()
+    count = 0
+    for text, page in extract_text(path):
+        for chunk in chunk_text(text):
+            db.add(LawChunk(law_title=title, source_url=source_url, chunk_index=count,
+                            content=chunk, page_number=page))
+            count += 1
+    db.commit()
+    return count
+
+
+@router.get("/laws")
+def list_laws(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    from sqlalchemy import func as _func
+    rows = db.query(LawChunk.law_title, _func.count(LawChunk.id), _func.max(LawChunk.source_url)).group_by(LawChunk.law_title).all()
+    laws = [{"title": t, "chunks": c, "source_url": s} for t, c, s in rows]
+    officials = []
+    for off in OFFICIAL_LAWS:
+        if not any(l["title"] == off["title"] for l in laws):
+            officials.append({"title": off["title"], "url": off["url"], "note": off["note"], "indexed": False})
+    return {"laws": laws, "official_available": officials}
+
+
+@router.post("/laws/upload")
+async def upload_law(title: str = Form(...), file: UploadFile = File(...),
+                     db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    safe = re.sub(r"[^A-Za-z0-9._-]", "_", file.filename or "texte.pdf")
+    LAW_ROOT.mkdir(parents=True, exist_ok=True)
+    dest = LAW_ROOT / safe
+    with dest.open("wb") as out:
+        import shutil as _sh
+        _sh.copyfileobj(file.file, out)
+    count = ingest_law_path(db, dest, title, None)
+    return {"title": title, "chunks": count}
+
+
+@router.post("/laws/import-officials")
+def import_officials(db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    import httpx
+    LAW_ROOT.mkdir(parents=True, exist_ok=True)
+    results = []
+    for off in OFFICIAL_LAWS:
+        try:
+            resp = httpx.get(off["url"], timeout=120, follow_redirects=True)
+            resp.raise_for_status()
+            dest = LAW_ROOT / re.sub(r"[^A-Za-z0-9._-]", "_", off["title"][:60] + ".pdf")
+            dest.write_bytes(resp.content)
+            count = ingest_law_path(db, dest, off["title"], off["url"])
+            results.append({"title": off["title"], "chunks": count, "status": "ok"})
+        except Exception as e:
+            results.append({"title": off["title"], "status": "error", "detail": str(e)[:200]})
+    return {"results": results}
+
+
+@router.post("/laws/ask")
+def ask_laws(req: AskRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    top = search_law_chunks(db, req.question, req.top_k)
+    if not top:
+        return {"answer": "Aucun texte indexé dans la bibliothèque, ou aucun passage pertinent trouvé. Importez d'abord les textes officiels.", "citations": [], "mode": "extractif"}
+    citations = [
+        {"piece_title": ch.law_title, "page": ch.page_number, "extrait": ch.content[:400], "source": "loi"}
+        for _, ch in top
+    ]
+    api_key = os.environ.get("OPENAI_API_KEY")
+    if api_key:
+        try:
+            import httpx
+            context = "\n\n".join(f"[{ch.law_title}, page {ch.page_number}]\n{ch.content}" for _, ch in top)
+            r = httpx.post(
+                "https://api.openai.com/v1/chat/completions",
+                headers={"Authorization": f"Bearer {api_key}"},
+                json={
+                    "model": os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
+                    "messages": [
+                        {"role": "system", "content": "Tu es un assistant juridique marocain. Réponds uniquement à partir des extraits de textes fournis, en français, avec citations (texte et page)."},
+                        {"role": "user", "content": f"Extraits:\n{context}\n\nQuestion: {req.question}"},
+                    ],
+                },
+                timeout=60,
+            )
+            return {"answer": r.json()["choices"][0]["message"]["content"], "citations": citations, "mode": "llm"}
+        except Exception:
+            pass
+    parts = [f"• {ch.content.strip()[:500]}" for _, ch in top]
+    return {"answer": "Passages de textes officiels les plus pertinents :\n\n" + "\n\n".join(parts),
+            "citations": citations, "mode": "extractif"}

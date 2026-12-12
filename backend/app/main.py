@@ -6,7 +6,7 @@ from app.core.config import get_settings
 from app.db.base import Base
 from app.db.session import engine
 from app.api import auth, clients, dossiers, dashboard, payments, hearings, rag
-from app.models.document import DocumentChunk  # noqa: F401 - enregistre la table RAG
+from app.models.document import DocumentChunk, LawChunk  # noqa: F401 - enregistre les tables RAG
 
 settings = get_settings()
 

@@ -8,6 +8,7 @@ const nav = [
   { href: "/dossiers", label: "Dossiers", icon: "📁" },
   { href: "/agenda", label: "Agenda", icon: "📅" },
   { href: "/caisse", label: "Caisse", icon: "💵" },
+  { href: "/bibliotheque", label: "Bibliothèque & lois", icon: "📚" },
   { href: "/dashboard", label: "Paramètres", icon: "⚙️", disabled: true },
 ];
 

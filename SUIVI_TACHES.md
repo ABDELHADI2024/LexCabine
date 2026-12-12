@@ -37,6 +37,8 @@
 - **MVP V1 (cœur métier) : ~95 %**
 - **Produit complet 100 % (ERP + RAG) : ~55 %**
 
+| 23 | Bibliothèque juridique (lois dans le RAG) | ✅ | Page `/bibliotheque` + import 1 clic Adala : CPC consolidé FR 2023 (532 paragraphes) + Code du travail 65-99 FR 2011 (552) réellement importés et testés ; upload libre de PDF de lois ; le RAG dossier croise pièces + lois (citations « loi »). ⚠️ Nouveau CPC loi 58.25 (BO 7485/2026, arabe) à déposer dès PDF officiel disponible |
+
 ## 🎉 PHASE D (RAG) TERMINÉE (2026-12-12)
 Voir `GUIDE.md` · ingestion PDF/DOCX/TXT des pièces → chunks → TF-IDF → réponses+r résumé avec citations · **tests automatisés PASS** · build frontend vert
 

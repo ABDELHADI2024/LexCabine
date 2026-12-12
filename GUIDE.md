@@ -129,6 +129,7 @@ Deux sources alimentent le système :
 | Caisse | Reçus numérotés `REC-2026-0001`, plafond espèces 10 000 MAD, chèques suivis, destination CARPA, frais de justice, historique + résumé | ✅ |
 | Agenda | Audiences/délais CRUD, prochaines échéances 30 j, badge critique, calculateur de délai (appel 30 j par défaut) | ✅ |
 | RAG | Indexation des pièces, questions/réponses avec citations, résumé de dossier, mode LLM optionnel | ✅ |
+| Bibliothèque juridique | Page `/bibliotheque` : import en 1 clic des textes officiels Adala (ministère de la Justice), upload de PDF de lois, chat « Interroger les textes », et croisement dossier + lois dans la fiche dossier (citations marquées « loi ») | ✅ |
 | Dashboard | KPIs : dossiers actifs/incomplets, clients, solde espèces réel | ✅ |
 | Audit log | Modèle prêt, pas encore alimenté | ⚠️ |
 | Portail client | Rôle prévu, pas d'interface | ❌ |
@@ -165,7 +166,7 @@ Choix fondateurs : **pas de Docker** (installation simple en local), **sécurit�
 1. **OCR** des pièces scannées/images (le RAG lira alors tout, y compris les photos)
 2. **Embeddings sémantiques** pour une recherche par le sens, pas seulement par les mots
 3. **Atelier de plaidoirie** FR/AR RTL généré à partir des pièces citées (jauge « rédaction » déjà dans l'interface)
-4. **Bibliothèque de textes** (codes, jurisprudence) interrogeable par le RAG
+4. **Bibliothèque de textes** ✅ faite (CPC consolidé FR 2023 + Code du travail 65-99 FR 2011 importés depuis Adala) — reste à déposer le **nouveau CPC loi 58.25** (BO 7485 du 23/02/2026, texte arabe officiel) et à ajouter d'autres textes (obligations, commerce, jurisprudence) via la page Bibliothèque
 5. **Audit log** branché (qui a fait quoi, quand)
 6. **Recherche globale** (Ctrl+K) fonctionnelle, suppression client/dossier
 7. **Portail client** + notifications (email/WhatsApp)
