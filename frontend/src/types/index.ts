@@ -5,7 +5,7 @@ export type User = {
   full_name: string;
   email: string;
   role: string;
-  hourly_rate_DH: number;
+  hourly_rate_mad: number;
   is_active: boolean;
 };
 
@@ -34,12 +34,12 @@ export type Dossier = {
   jurisdiction?: string;
   rg_number?: string;
   incident_date: string;
-  claim_amount_DH: number;
+  claim_amount_mad: number;
   facts_summary: string;
   status: string;
   pieces_completion_pct: number;
   pleading_completion_pct: number;
-  agreed_fees_DH: number;
+  agreed_fees_mad: number;
   created_at: string;
 };
 
@@ -59,7 +59,7 @@ export type Payment = {
   dossier_id: string;
   client_id: string;
   payment_method: string;
-  amount_DH: number;
+  amount_mad: number;
   account_destination: string;
   cheque_number?: string;
   cheque_bank?: string;
@@ -72,7 +72,7 @@ export type CourtExpense = {
   id: string;
   dossier_id: string;
   description: string;
-  amount_DH: number;
+  amount_mad: number;
   expense_date: string;
   is_billed_to_client: boolean;
 };
@@ -95,4 +95,5 @@ export type KPIs = {
   clients_total: number;
   solde_caisse_especes: number;
 };
+
 
