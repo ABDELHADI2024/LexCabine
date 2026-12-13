@@ -113,7 +113,7 @@ Deux sources alimentent le système :
 ### Limites actuelles (assumées)
 
 - Les **images/scans** sont lus par **OCR local** (RapidOCR/ONNX, repli pytesseract) : PNG/JPG/WebP/BMP/TIFF, et PDF scannés sans texte via rendu PyMuPDF + OCR. ⚠️ Nécessite **Python ≤ 3.13** (roues onnxruntime absentes pour 3.15+) et le runtime Microsoft VC++ ; la qualité sur l'arabe manuscrit/photo floue reste variable — toujours vérifier les citations.
-- La recherche est **sémantique par embeddings multilingues** (modèle `paraphrase-multilingual-MiniLM-L12-v2` via fastembed, 384 dimensions, stockés en base à l'indexation) : une question **en arabe** retrouve le passage pertinent **en français** et inversement. Repli automatique TF-IDF si le moteur d'embeddings est indisponible. ⚠️ Nécessite **Python ≤ 3.13** (onnxruntime) ; le modèle (~500 Mo) se télécharge au premier usage puis reste en cache local.
+- La recherche est **sémantique par embeddings multilingues** via **NVIDIA NIM** (`/v1/embeddings`, modèles `nvidia/nemotron-3.5-embed-1b` / repli `llama-3.2-nv-embedqa-1b-v2`, gratuits, par lots de 32 avec retry 429) : une question **en arabe** retrouve le passage pertinent **en français** et inversement. Vecteurs toujours stockés en JSON en base (pas de migration pgvector pour l'instant). Sans clé NVIDIA → repli TF-IDF automatique. L'OCR des scans passe aussi par NVIDIA (modèle vision configurable via `NVIDIA_OCR_MODEL`), avec repli local optionnel (`requirements-ai.txt`).
 - La **rédaction de plaidoirie** complète (FR/AR RTL) est la prochaine étape : elle utilisera les mêmes passages cités.
 
 ---

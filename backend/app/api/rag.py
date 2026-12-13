@@ -36,22 +36,55 @@ def tokenize(text: str) -> list[str]:
     return [w for w in words if len(w) > 2 and w not in STOPWORDS]
 
 
-# --- Embeddings sémantiques multilingues (FR/AR), repli TF-IDF si indisponible ---
-EMBED_MODEL = os.environ.get("EMBED_MODEL", "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
-_EMBED_ENGINE = None
+# --- Embeddings sémantiques multilingues FR/AR via NVIDIA NIM (API externe, zéro modèle local) ---
+# Gratuit via integrate.api.nvidia.com (compatible OpenAI). Repli TF-IDF si pas de clé.
+NVIDIA_BASE_URL = os.environ.get("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1").rstrip("/")
+NVIDIA_EMBED_MODEL = os.environ.get("NVIDIA_EMBED_MODEL", "nvidia/nemotron-3.5-embed-1b")
+NVIDIA_EMBED_FALLBACK = "nvidia/llama-3.2-nv-embedqa-1b-v2"
+EMBED_BATCH = 32
+
+
+def _nvidia_headers():
+    key = os.environ.get("NVIDIA_API_KEY", "")
+    return {"Authorization": f"Bearer {key}", "Content-Type": "application/json", "Accept": "application/json"}
+
+
+def _embed_batch_nvidia(batch: list[str]) -> list[list[float]] | None:
+    import httpx
+    for attempt in range(3):
+        for model in (NVIDIA_EMBED_MODEL, NVIDIA_EMBED_FALLBACK):
+            try:
+                r = httpx.post(
+                    f"{NVIDIA_BASE_URL}/embeddings",
+                    json={"model": model, "input": batch, "encoding_format": "float"},
+                    headers=_nvidia_headers(), timeout=60,
+                )
+                if r.status_code == 429:
+                    continue  # rate limit : on réessaie (avec le délai ci-dessous)
+                r.raise_for_status()
+                data = sorted(r.json()["data"], key=lambda d: d["index"])
+                return [[round(float(x), 6) for x in d["embedding"]] for d in data]
+            except Exception as e:
+                if os.environ.get("EMBED_DEBUG"):
+                    print("NVIDIA EMBED ERROR:", model, repr(e)[:200])
+        import time
+        time.sleep(2 * (attempt + 1))  # backoff 429/rate-limit
+    return None
 
 
 def embed_texts(texts: list[str]) -> list[list[float] | None]:
-    global _EMBED_ENGINE
-    try:
-        if _EMBED_ENGINE is None:
-            from fastembed import TextEmbedding
-            _EMBED_ENGINE = TextEmbedding(model_name=EMBED_MODEL)
-        return [[round(float(x), 6) for x in vec] for vec in _EMBED_ENGINE.embed(texts)]
-    except Exception as e:
-        if os.environ.get("EMBED_DEBUG"):
-            print("EMBED ERROR:", repr(e))
-        return [None] * len(texts)
+    if not texts:
+        return []
+    if not os.environ.get("NVIDIA_API_KEY"):
+        return [None] * len(texts)  # pas de clé -> repli TF-IDF dans semantic_top/chercheurs
+    out: list[list[float] | None] = []
+    for i in range(0, len(texts), EMBED_BATCH):  # batching : petits lots compatibles Vercel/timeouts
+        vecs = _embed_batch_nvidia(texts[i:i + EMBED_BATCH])
+        if vecs is None:
+            out.extend([None] * len(texts[i:i + EMBED_BATCH]))
+        else:
+            out.extend(vecs)
+    return out
 
 
 def semantic_top(chunks, question: str, top_k: int):
@@ -78,20 +111,45 @@ def semantic_top(chunks, question: str, top_k: int):
     return scored[:top_k]
 
 
-_OCR_ENGINE = None
-
-
 def ocr_image(path: Path) -> str:
-    """OCR local sur image (photo/scan) : RapidOCR si dispo, sinon pytesseract si installé."""
-    global _OCR_ENGINE
+    """OCR image (photo/scan) via NVIDIA NIM (modèle vision, image en base64).
+    Repli local optionnel si RapidOCR/pytesseract sont installés (requirements-ai.txt)."""
+    if os.environ.get("NVIDIA_API_KEY"):
+        try:
+            import base64
+            import httpx
+            model = os.environ.get("NVIDIA_OCR_MODEL", "meta/llama-3.2-90b-vision-instruct")
+            mime = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+                    ".webp": "image/webp", ".bmp": "image/bmp"}.get(path.suffix.lower(), "image/png")
+            b64 = base64.b64encode(path.read_bytes()).decode()
+            r = httpx.post(
+                f"{NVIDIA_BASE_URL}/chat/completions",
+                json={
+                    "model": model,
+                    "messages": [{
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": "Extrais tout le texte de ce document scanné, fidèlement, dans sa langue d'origine. Réponds uniquement avec le texte extrait, sans commentaire."},
+                            {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}},
+                        ],
+                    }],
+                    "max_tokens": 2048,
+                    "temperature": 0.0,
+                },
+                headers=_nvidia_headers(), timeout=90,
+            )
+            r.raise_for_status()
+            return r.json()["choices"][0]["message"]["content"].strip()
+        except Exception as e:
+            if os.environ.get("EMBED_DEBUG"):
+                print("NVIDIA OCR ERROR:", repr(e)[:200])
+    # Replis locaux optionnels (dev local uniquement, voir requirements-ai.txt)
     try:
-        if _OCR_ENGINE is None:
-            from rapidocr_onnxruntime import RapidOCR
-            _OCR_ENGINE = RapidOCR()
-        result, _elapsed = _OCR_ENGINE(str(path))
+        from rapidocr_onnxruntime import RapidOCR
+        engine = RapidOCR()
+        result, _elapsed = engine(str(path))
         if not result:
             return ""
-        # result: liste [box, texte, confiance] -> tri haut->bas puis gauche->droite
         items = [(box[0][1], box[0][0], txt) for box, txt, _conf in result]
         items.sort(key=lambda x: (round(x[0] / 10), x[1]))
         return "\n".join(txt for _y, _x, txt in items)
@@ -276,6 +334,28 @@ def search_chunks(db: Session, dossier_id: str, question: str, top_k: int):
     return top, chunks
 
 
+def _llm_chat(messages: list[dict]) -> str | None:
+    """Chat LLM : NVIDIA NIM en priorité (gratuit), sinon OpenAI. None si aucun disponible."""
+    import httpx
+    providers = []
+    if os.environ.get("NVIDIA_API_KEY"):
+        providers.append((f"{NVIDIA_BASE_URL}/chat/completions", _nvidia_headers(),
+                          os.environ.get("NVIDIA_CHAT_MODEL", "meta/llama-3.3-70b-instruct")))
+    if os.environ.get("OPENAI_API_KEY"):
+        providers.append(("https://api.openai.com/v1/chat/completions",
+                          {"Authorization": f"Bearer {os.environ['OPENAI_API_KEY']}"},
+                          os.environ.get("OPENAI_MODEL", "gpt-4o-mini")))
+    for url, headers, model in providers:
+        try:
+            r = httpx.post(url, json={"model": model, "messages": messages}, headers=headers, timeout=120)
+            r.raise_for_status()
+            return r.json()["choices"][0]["message"]["content"]
+        except Exception as e:
+            if os.environ.get("EMBED_DEBUG"):
+                print("LLM ERROR:", model, repr(e)[:200])
+    return None
+
+
 @router.post("/dossiers/{dossier_id}/ask")
 def ask_dossier(dossier_id: str, req: AskRequest, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     dossier = db.query(Dossier).filter(Dossier.id == dossier_id, Dossier.cabinet_id == current_user.cabinet_id).first()
@@ -297,33 +377,17 @@ def ask_dossier(dossier_id: str, req: AskRequest, db: Session = Depends(get_db),
     for _, ch in law_top:
         citations.append({"piece_title": ch.law_title, "page": ch.page_number,
                             "extrait": ch.content[:400], "source": "loi"})
-    api_key = os.environ.get("OPENAI_API_KEY")
-    if api_key:
-        try:
-            import httpx
-            context = "\n\n".join(
-                f"[{ch.piece_title}, page {ch.page_number}]\n{ch.content}" for _, ch in top
-            )
-            if law_top:
-                context += "\n\nTextes de loi pertinents :\n" + "\n\n".join(
-                    f"[{ch.law_title}, page {ch.page_number}]\n{ch.content}" for _, ch in law_top
-                )
-            r = httpx.post(
-                "https://api.openai.com/v1/chat/completions",
-                headers={"Authorization": f"Bearer {api_key}"},
-                json={
-                    "model": os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
-                    "messages": [
-                        {"role": "system", "content": "Tu es un assistant juridique. Réponds uniquement à partir des extraits fournis, en français, et cite tes sources (pièce et page)."},
-                        {"role": "user", "content": f"Extraits:\n{context}\n\nQuestion: {req.question}"},
-                    ],
-                },
-                timeout=60,
-            )
-            answer = r.json()["choices"][0]["message"]["content"]
-            return {"answer": answer, "citations": citations, "mode": "llm"}
-        except Exception:
-            pass  # repli extractif ci-dessous
+    context = "\n\n".join(f"[{ch.piece_title}, page {ch.page_number}]\n{ch.content}" for _, ch in top)
+    if law_top:
+        context += "\n\nTextes de loi pertinents :\n" + "\n\n".join(
+            f"[{ch.law_title}, page {ch.page_number}]\n{ch.content}" for _, ch in law_top
+        )
+    llm_answer = _llm_chat([
+        {"role": "system", "content": "Tu es un assistant juridique. Réponds uniquement à partir des extraits fournis, en français, et cite tes sources (pièce et page)."},
+        {"role": "user", "content": f"Extraits:\n{context}\n\nQuestion: {req.question}"},
+    ])
+    if llm_answer:
+        return {"answer": llm_answer, "citations": citations, "mode": "llm"}
 
     parts = []
     for _, ch in top:
@@ -495,29 +559,15 @@ def generate_pleading(dossier_id: str, req: PleadingRequest, db: Session = Depen
     dossier.pleading_completion_pct = max(dossier.pleading_completion_pct or 0, 50)
     db.commit()
 
-    api_key = os.environ.get("OPENAI_API_KEY")
-    if api_key:
-        try:
-            import httpx
-            ctx_pieces = "\n\n".join(f"[PIECE {ch.piece_title} p.{ch.page_number}]\n{ch.content}" for _, ch in top)
-            ctx_laws = "\n\n".join(f"[LOI {ch.law_title} p.{ch.page_number}]\n{ch.content}" for _, ch in law_top)
-            lang_name = "arabe" if lang == "ar" else "français"
-            r = httpx.post(
-                "https://api.openai.com/v1/chat/completions",
-                headers={"Authorization": f"Bearer {api_key}"},
-                json={
-                    "model": os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
-                    "messages": [
-                        {"role": "system", "content": f"Tu es un avocat marocain expérimenté. Rédige un projet de plaidoirie structuré en {lang_name} (si arabe : arabe juridique moderne, texte RTL propre) : 1) Faits 2) Discussion juridique avec les articles cités 3) Demandes. Utilise uniquement les extraits fournis et cite les sources entre crochets. C'est un brouillon que l'avocat reliera."},
-                        {"role": "user", "content": f"Dossier {dossier.reference} — {dossier.title}\nFaits: {dossier.facts_summary}\nMontant réclamé: {dossier.claim_amount_mad} MAD\n\nPIÈCES:\n{ctx_pieces}\n\nTEXTES DE LOI:\n{ctx_laws}"},
-                    ],
-                },
-                timeout=120,
-            )
-            text = r.json()["choices"][0]["message"]["content"]
-            return {"pleading": text, "citations": citations, "mode": "llm", "language": lang}
-        except Exception:
-            pass
+    ctx_pieces = "\n\n".join(f"[PIECE {ch.piece_title} p.{ch.page_number}]\n{ch.content}" for _, ch in top)
+    ctx_laws = "\n\n".join(f"[LOI {ch.law_title} p.{ch.page_number}]\n{ch.content}" for _, ch in law_top)
+    lang_name = "arabe" if lang == "ar" else "français"
+    llm_text = _llm_chat([
+        {"role": "system", "content": f"Tu es un avocat marocain expérimenté. Rédige un projet de plaidoirie structuré en {lang_name} (si arabe : arabe juridique moderne, texte RTL propre) : 1) Faits 2) Discussion juridique avec les articles cités 3) Demandes. Utilise uniquement les extraits fournis et cite les sources entre crochets. C'est un brouillon que l'avocat reliera."},
+        {"role": "user", "content": f"Dossier {dossier.reference} — {dossier.title}\nFaits: {dossier.facts_summary}\nMontant réclamé: {dossier.claim_amount_mad} DH\n\nPIÈCES:\n{ctx_pieces}\n\nTEXTES DE LOI:\n{ctx_laws}"},
+    ])
+    if llm_text:
+        return {"pleading": llm_text, "citations": citations, "mode": "llm", "language": lang}
 
     facts_bits = "\n".join(f"- {ch.content.strip()[:350]}" for _, ch in top[:5]) or "- (aucun passage)"
     law_bits = "\n".join(f"- [{ch.law_title}, p.{ch.page_number}] {ch.content.strip()[:300]}" for _, ch in law_top[:5]) or "- (aucun texte)"
@@ -557,26 +607,13 @@ def ask_laws(req: AskRequest, db: Session = Depends(get_db), current_user: User 
         {"piece_title": ch.law_title, "page": ch.page_number, "extrait": ch.content[:400], "source": "loi"}
         for _, ch in top
     ]
-    api_key = os.environ.get("OPENAI_API_KEY")
-    if api_key:
-        try:
-            import httpx
-            context = "\n\n".join(f"[{ch.law_title}, page {ch.page_number}]\n{ch.content}" for _, ch in top)
-            r = httpx.post(
-                "https://api.openai.com/v1/chat/completions",
-                headers={"Authorization": f"Bearer {api_key}"},
-                json={
-                    "model": os.environ.get("OPENAI_MODEL", "gpt-4o-mini"),
-                    "messages": [
-                        {"role": "system", "content": "Tu es un assistant juridique marocain. Réponds uniquement à partir des extraits de textes fournis, en français, avec citations (texte et page)."},
-                        {"role": "user", "content": f"Extraits:\n{context}\n\nQuestion: {req.question}"},
-                    ],
-                },
-                timeout=60,
-            )
-            return {"answer": r.json()["choices"][0]["message"]["content"], "citations": citations, "mode": "llm"}
-        except Exception:
-            pass
+    context = "\n\n".join(f"[{ch.law_title}, page {ch.page_number}]\n{ch.content}" for _, ch in top)
+    llm_answer = _llm_chat([
+        {"role": "system", "content": "Tu es un assistant juridique marocain. Réponds uniquement à partir des extraits de textes fournis, en français, avec citations (texte et page)."},
+        {"role": "user", "content": f"Extraits:\n{context}\n\nQuestion: {req.question}"},
+    ])
+    if llm_answer:
+        return {"answer": llm_answer, "citations": citations, "mode": "llm"}
     parts = [f"• {ch.content.strip()[:500]}" for _, ch in top]
     return {"answer": "Passages de textes officiels les plus pertinents :\n\n" + "\n\n".join(parts),
             "citations": citations, "mode": "extractif"}
