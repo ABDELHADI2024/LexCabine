@@ -7,8 +7,8 @@ import { useLang } from "@/lib/i18n";
 export default function LoginPage() {
   const router = useRouter();
   const { lang, setLang, t } = useLang();
-  const [email, setEmail] = useState("admin@lexcabinet.ma");
-  const [password, setPassword] = useState("Admin2026!");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -78,7 +78,7 @@ export default function LoginPage() {
         </form>
 
         <p className="text-center text-xs text-slate-400 mt-6">
-          Compte démo : admin@lexcabinet.ma / Admin2026!
+          LexCabine — accès réservé aux cabinets inscrits
         </p>
       </div>
     </div>
